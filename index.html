@@ -308,7 +308,7 @@ const isTeacher=v=>hash(String(v).trim().toLowerCase())===TCODE;
 const isStaff=v=>isTeacher(v)||(!!CFG.ea&&String(v).trim().toLowerCase()===String(CFG.ea).toLowerCase());
 const pid=name=>name.trim().toLowerCase().replace(/\s+/g,' ');
 const loadP=id=>LS.get('p:'+id,null);
-function saveP(p){ const ks=Object.keys(p.days||{}).sort(); while(ks.length>45) delete p.days[ks.shift()]; LS.set('p:'+p.id,p); }
+function saveP(p){ const ks=Object.keys(p.days||{}).sort(); while(ks.length>45) delete p.days[ks.shift()]; LS.set('p:'+p.id,p); if(typeof autoSend==='function') autoSend(p.id); }
 const allPlayers=()=>LS.keys('p:').map(k=>LS.get(k,null)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name));
 
 /* ---------- levels and ranks ---------- */
@@ -853,9 +853,10 @@ function vPackUp(){ const s=screen('packup'), D=dayRec(P), n=D.q.reduce((a,x)=>a
   const row=h('div','row'), sv=h('button','btn go big','Save my data file'), cp=h('button','btn','Copy my data'), out=h('button','btn ghost','Sign out'), back=h('button','btn ghost','Back to the map'), msg=h('p','won','');
   sv.onclick=()=>{ saveDataFile().then(ok=>{ if(ok){ msg.textContent='Saved. Look in the Downloads folder.'; sv.textContent='Save it again'; return; } msg.textContent='The file could not be saved on this device. Tap Copy my data. Then paste it where your teacher showed you.'; if(!cp.parentNode) row.insertBefore(cp,out); }); };
   cp.onclick=()=>{ copyData(P.id).then(ok=>{ if(ok){ msg.textContent='Copied. Now paste it where your teacher showed you.'; return; } let ta=box.querySelector('.copyta'); if(!ta){ ta=h('textarea','ta copyta'); ta.readOnly=true; ta.rows=3; ta.value=dataText(P.id,10); box.appendChild(ta); } ta.focus(); ta.select(); msg.textContent='Press Ctrl and C to copy. Then paste it where your teacher showed you.'; }); }; out.onclick=()=>vLogin(); back.onclick=()=>vHub();
-  if(CFG.sendUrl&&!HOSTED){ const sd=h('button','btn go big','Send my data'); sv.className='btn'; box.querySelector('p:not(.lead)').textContent='Send your data before you go. Your teacher uses it to track your progress.';
-    sd.onclick=()=>{ sd.disabled=true; msg.textContent='Sending.'; sendData(P.id).then(ok=>{ sd.disabled=false; if(ok){ msg.textContent='Sent. You can sign out now.'; sd.textContent='Send it again'; return; } msg.textContent='It did not send. Check the internet, then try again, or tap Save my data file.'; }); };
-    row.append(sd,sv,out,back); } else row.append(sv,out,back);
+  if(CFG.sendUrl&&!HOSTED){ const sd=h('button','btn','Send now'), lt=AUTO.last[P.id]; sv.className='btn ghost'; out.className='btn go big';
+    box.querySelector('p:not(.lead)').textContent='Your work sends to your teacher by itself.'+(lt?' Last sent at '+(lt.getHours()%12||12)+':'+String(lt.getMinutes()).padStart(2,'0')+'.':'');
+    sd.onclick=()=>{ sd.disabled=true; msg.textContent='Sending.'; sendData(P.id).then(ok=>{ sd.disabled=false; msg.textContent=ok?'Sent. You can sign out now.':'It did not send. It will try again by itself when the internet is back.'; }); };
+    row.append(out,sd,back,sv); } else row.append(sv,out,back);
   box.append(row,msg); s.appendChild(box); }
 
 /* ================= Quest 141: the game, part 2 (case, mission, coach, prizes, locker, teacher) ================= */
@@ -937,10 +938,25 @@ function dataText(only,keep){ const o={meta:{app:'quest141',v:2,exported:new Dat
   LS.keys('p:').forEach(k=>{ const p=LS.get(k,null); if(!p||(only&&p.id!==only)) return; if(keep&&p.days){ const ks=Object.keys(p.days).sort(); ks.slice(0,Math.max(0,ks.length-keep)).forEach(d=>{ delete p.days[d]; }); } o[k]=p; }); return JSON.stringify(o); }
 function saveDataFile(){ const names=allPlayers().map(p=>p.name.replace(/[^A-Za-z0-9]+/g,'')).slice(0,3).join('-')||'empty'; return download('Quest141_'+names+'_'+DATE+'.json',dataText(),'application/json'); }
 /* Send the data file to the teacher's Google script. The answer cannot be read across sites, so a reached server counts as sent. */
-function sendData(only){ if(!CFG.sendUrl||HOSTED) return Promise.resolve(false);
+function sendData(only){ if(!CFG.sendUrl||HOSTED) return Promise.resolve(false); if(only) return sendPlayer(only);
   const names=(only?[loadP(only)]:allPlayers()).filter(Boolean).map(p=>p.name.replace(/[^A-Za-z0-9]+/g,'')).slice(0,3).join('-')||'empty', t=new Date();
   const body=JSON.stringify({key:CFG.sendKey||'',name:'Quest141_'+names+'_'+DATE+'_'+String(t.getHours()).padStart(2,'0')+String(t.getMinutes()).padStart(2,'0')+'.json',data:JSON.parse(dataText(only,14))});
   try{ return fetch(CFG.sendUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body}).then(()=>true,()=>false); }catch(e){ return Promise.resolve(false); } }
+/* Automatic sending: each player's last 14 days go to the teacher's script a few seconds after any change, and once more when the tab is closed or hidden. One file per player per day on the Drive side, replaced each time. */
+const AUTO={t:{},pend:new Set(),last:{}};
+const autoOn=()=>!!(CFG.sendUrl&&!HOSTED);
+function bodyFor(pid){ const p=loadP(pid); if(!p) return null; return JSON.stringify({key:CFG.sendKey||'',name:'Quest141_'+String(pid).replace(/[^A-Za-z0-9_-]/g,'')+'_'+DATE+'.json',data:JSON.parse(dataText(pid,14))}); }
+function postBody(body){ try{ return fetch(CFG.sendUrl,{method:'POST',mode:'no-cors',keepalive:body.length<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},body}).then(()=>true,()=>false); }catch(e){ return Promise.resolve(false); } }
+function sendPlayer(pid){ if(!autoOn()) return Promise.resolve(false); clearTimeout(AUTO.t[pid]); AUTO.pend.delete(pid); const b=bodyFor(pid); if(!b) return Promise.resolve(false);
+  return postBody(b).then(ok=>{ if(ok){ AUTO.last[pid]=new Date(); unsent(pid,false); } else { AUTO.pend.add(pid); AUTO.t[pid]=setTimeout(()=>sendPlayer(pid),60000); } return ok; }); }
+function unsent(pid,on){ try{ const u=new Set(LS.get('unsent',[])); on?u.add(pid):u.delete(pid); LS.set('unsent',[...u]); }catch(e){} }
+function autoSend(pid){ if(!autoOn()||!pid) return; unsent(pid,true); AUTO.pend.add(pid); clearTimeout(AUTO.t[pid]); AUTO.t[pid]=setTimeout(()=>sendPlayer(pid),4000); }
+function flushAuto(){ if(!autoOn()) return; [...AUTO.pend].forEach(pid=>{ clearTimeout(AUTO.t[pid]); AUTO.pend.delete(pid); const b=bodyFor(pid); if(!b) return; let ok=false;
+  try{ ok=!!(navigator.sendBeacon&&navigator.sendBeacon(CFG.sendUrl,new Blob([b],{type:'text/plain;charset=utf-8'}))); }catch(e){} if(!ok) postBody(b); }); }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAuto(); });
+window.addEventListener('pagehide',flushAuto);
+window.addEventListener('online',()=>[...AUTO.pend].forEach(pid=>sendPlayer(pid)));
+setTimeout(()=>{ if(autoOn()) (LS.get('unsent',[])||[]).forEach(pid=>{ if(loadP(pid)) sendPlayer(pid); else unsent(pid,false); }); },1500);
 function copyData(only){ try{ return navigator.clipboard.writeText(dataText(only,10)).then(()=>true,()=>false); }catch(e){ return Promise.resolve(false); } }
 function download(name,text,type){ if(HOSTED) return DLP.then(dl=>dl?dl.save({filename:name,data:text}).then(()=>true,()=>false):false);
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); return Promise.resolve(true); }
@@ -1001,7 +1017,7 @@ function vTeacher(){ P=null; const s=screen('teacher'), head=h('div','thead'); h
   const f=sec('Settings'); const setRow=(label,el,note)=>{ const row=h('div','trow'); row.appendChild(h('span',null,`<b>${label}</b>`)); row.appendChild(el); if(note) row.appendChild(h('small',null,note)); f.appendChild(row); };
   const ea=h('input','tin'); ea.value=CFG.ea; ea.onchange=()=>{ CFG.ea=ea.value.trim()||CFG.ea; saveCfg(); }; setRow('Staff sign-up code',ea,'Give this to an EA or a supply EA. They use it once to make a helper account with their own password. After that they tap their name and type their password.');
   if(!CFG.helpers.length) f.appendChild(h('p','note','No helper accounts on this device yet.')); CFG.helpers.forEach((hp,i)=>{ const row=h('div','trow'); row.innerHTML=`<span><b>${esc(hp.name)}</b> helper account, made ${niceDate(hp.made)}</span>`; const rm=h('button','btn small ghost','Remove'); rm.onclick=()=>{ CFG.helpers.splice(i,1); saveCfg(); vTeacher(); }; row.appendChild(rm); f.appendChild(row); });
-  const su=h('input','tin'); su.value=CFG.sendUrl||''; su.placeholder='https://script.google.com/macros/s/.../exec'; su.onchange=()=>{ const v=su.value.trim(); CFG.sendUrl=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(v)?v:''; if(v&&!CFG.sendUrl) su.value=''; saveCfg(); vTeacher(); }; setRow('Send data to',su,'The web app address of your Google script. When it is set, the pack-up screen shows Send my data. Leave it empty to turn sending off.');
+  const su=h('input','tin'); su.value=CFG.sendUrl||''; su.placeholder='https://script.google.com/macros/s/.../exec'; su.onchange=()=>{ const v=su.value.trim(); CFG.sendUrl=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(v)?v:''; if(v&&!CFG.sendUrl) su.value=''; saveCfg(); vTeacher(); }; setRow('Send data to',su,'The web app address of your Google script. When it is set, each player\'s work sends by itself a few seconds after every quest, and again when the game is closed. Leave it empty to turn sending off.');
   const sk=h('input','tin'); sk.value=CFG.sendKey||''; sk.onchange=()=>{ CFG.sendKey=sk.value.trim(); saveCfg(); }; setRow('Class key for sending',sk,'The same word you typed as KEY in the Google script.');
   if(CFG.sendUrl){ const row=h('div','trow'), tb=h('button','btn small','Send a test'), out=h('small',null,''); tb.onclick=()=>{ out.textContent='Sending.'; sendData(null).then(ok=>{ out.textContent=ok?'Sent. Check the Quest 141 data folder in your Google Drive.':'Could not reach the script. Check the address and the internet connection.'; }); }; row.append(h('span',null,'<b>Check sending</b>'),tb,out); f.appendChild(row); }
   const au=h('input','tin num'); au.type='number'; au.min=0; au.max=20; au.value=CFG.auto; au.onchange=()=>{ CFG.auto=Math.max(0,Math.min(20,Math.round(+au.value||0))); saveCfg(); }; setRow('Seconds before the results screen moves on',au,'0 turns it off.');
@@ -1012,7 +1028,7 @@ function vTeacher(){ P=null; const s=screen('teacher'), head=h('div','thead'); h
   up.onchange=()=>{ const fl=up.files[0]; if(!fl) return; const rd=new FileReader(); rd.onload=()=>{ try{ const o=JSON.parse(rd.result); Object.keys(o).forEach(k=>{ if(k==='cfg'||k.startsWith('p:')) LS.set(k,o[k]); }); CFG=Object.assign(CFG,LS.get('cfg',{})); vTeacher(); }catch(err){ up.value=''; } }; rd.readAsText(fl); };
   const sb=h('button','btn','Save a settings file'); sb.onclick=()=>download('Quest141_settings.json',JSON.stringify({cfg:CFG}),'application/json');
   const cpb=h('button','btn','Copy the data'); cpb.onclick=()=>copyData().then(ok=>{ cpb.textContent=ok?'Copied. Paste it into the tracker.':'Copying did not work here'; });
-  const sdb=h('button','btn','Send all data'); sdb.onclick=()=>sendData(null).then(ok=>{ sdb.textContent=ok?'Sent':'Could not send'; }); if(CFG.sendUrl&&!HOSTED) row.append(sdb);
+  const sdb=h('button','btn','Send all data'); sdb.onclick=()=>Promise.all(allPlayers().map(p=>sendPlayer(p.id))).then(r=>{ sdb.textContent=r.every(Boolean)?'Sent':'Some did not send'; }); if(CFG.sendUrl&&!HOSTED) row.append(sdb);
   row.append(csvb,bk,cpb,sb,h('span',null,'Load a data file or a settings file:'),up); g.appendChild(row); g.appendChild(h('p','note','Everything is saved on this device only. The data file holds every player on this device with all of their days and staff notes. Load it into the class tracker, or load it here on another device to move the players. Students can also save it themselves from the pack-up screen when they sign out. If a device will not save files, Copy the data puts the last ten days on the clipboard, and the tracker has a box to paste it into. A settings file carries only the prizes, helper accounts, codes and settings, so you can set one Chromebook up and load the same settings on the others.')); }
 
 /* ---------- start ---------- */
