@@ -939,7 +939,7 @@ function saveDataFile(){ const names=allPlayers().map(p=>p.name.replace(/[^A-Za-
 /* Send the data file to the teacher's Google script. The answer cannot be read across sites, so a reached server counts as sent. */
 function sendData(only){ if(!CFG.sendUrl||HOSTED) return Promise.resolve(false);
   const names=(only?[loadP(only)]:allPlayers()).filter(Boolean).map(p=>p.name.replace(/[^A-Za-z0-9]+/g,'')).slice(0,3).join('-')||'empty', t=new Date();
-  const body=JSON.stringify({key:CFG.sendKey||'',name:'Quest141_'+names+'_'+DATE+'_'+String(t.getHours()).padStart(2,'0')+String(t.getMinutes()).padStart(2,'0')+'.json',data:JSON.parse(dataText(only))});
+  const body=JSON.stringify({key:CFG.sendKey||'',name:'Quest141_'+names+'_'+DATE+'_'+String(t.getHours()).padStart(2,'0')+String(t.getMinutes()).padStart(2,'0')+'.json',data:JSON.parse(dataText(only,14))});
   try{ return fetch(CFG.sendUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body}).then(()=>true,()=>false); }catch(e){ return Promise.resolve(false); } }
 function copyData(only){ try{ return navigator.clipboard.writeText(dataText(only,10)).then(()=>true,()=>false); }catch(e){ return Promise.resolve(false); } }
 function download(name,text,type){ if(HOSTED) return DLP.then(dl=>dl?dl.save({filename:name,data:text}).then(()=>true,()=>false):false);

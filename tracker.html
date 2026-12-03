@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Quest 141 Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a teacher's clipboard that matches the game. Add today's files, see the class at a glance, open one student for the trend, then copy the summary for planning. One light theme on purpose, the same as the game. */
+:root{
+  color-scheme:light;
+  --chalk:#f3f6fb; --paper:#ffffff; --ink:#14213d; --muted:#55627c; --line:#c9d3e3; --yel:#ffc93c; --blue:#1f5fd0;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;                 /* literacy, math, independent: checked for colour-blind separation */
+  --good-bg:#c9f2df; --good:#0d6b49; --warn-bg:#ffe9a8; --warn:#6b4a00; --bad-bg:#f9d5da; --bad:#8f1d2c;
+  --disp:'Lilita One','Arial Rounded MT Bold','Trebuchet MS',sans-serif; --body:'Andika','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--chalk);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+h1,h2,h3{font-family:var(--disp);font-weight:400;letter-spacing:.01em;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:1.45rem} h3{font-size:1.1rem}
+p{margin:0}
+button,select,textarea,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,textarea:focus-visible,#files:focus-visible+.filebtn{outline:3px solid var(--blue);outline-offset:2px}
+.top{background:var(--ink);color:#fff;padding:.6rem 16px;display:flex;flex-wrap:wrap;gap:.3rem 1.2rem;align-items:baseline}
+.brand{font-family:var(--disp);font-size:1.6rem} .brand b{color:var(--yel);font-weight:400}
+.status{color:#d5ddec;font-size:.92rem}
+main{max-width:1180px;margin:0 auto;padding:1rem 16px 3rem;display:grid;gap:1.4rem}
+section{display:grid;gap:.7rem}
+.box{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:.9rem 1.1rem;display:grid;gap:.6rem;min-width:0}
+.add{border-style:dashed} .add.over{background:#fff7d6}
+.add p{max-width:75ch}
+.row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.btn,.filebtn{font-family:var(--disp);font-size:1.05rem;background:var(--yel);border:3px solid var(--ink);border-radius:12px;padding:.3rem 1rem;box-shadow:0 4px 0 var(--ink);cursor:pointer;display:inline-block}
+.btn.quiet{background:transparent;box-shadow:none;border:2px dashed var(--muted);font-family:var(--body);font-size:.92rem;padding:.2rem .8rem}
+.btn:active,.filebtn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.filebtn.off{opacity:.45;pointer-events:none}
+#files{position:absolute;width:1px;height:1px;opacity:0}
+.msg{font-weight:700}
+.banner{background:#fff7d6;border:3px solid var(--ink);border-radius:12px;padding:.5rem .9rem;font-weight:700;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:.9rem}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:.7rem .9rem;text-align:left;display:grid;gap:.35rem;cursor:pointer;box-shadow:0 5px 0 var(--ink);align-content:start}
+.card.sel{background:#fff7d6}
+.card .nm{font-family:var(--disp);font-size:1.35rem;display:flex;justify-content:space-between;gap:.5rem;align-items:baseline}
+.card .nm small{font-family:var(--body);font-size:.8rem;color:var(--muted);white-space:nowrap}
+.card .big{display:flex;align-items:center;gap:.6rem;font-variant-numeric:tabular-nums}
+.card .big b{font-family:var(--disp);font-weight:400;font-size:2rem;line-height:1}
+.facts{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums}
+.trend{font-weight:700;font-size:.9rem}
+.pill{display:inline-block;border-radius:99px;padding:0 .6rem;font-size:.82rem;font-weight:700;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)}
+.pill.flag{background:var(--ink);color:#fff} .pill.none{box-shadow:inset 0 0 0 2px var(--line);color:var(--muted)}
+.spark{width:100%;height:44px;display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:1rem;align-items:start}
+.col{display:grid;gap:1rem;min-width:0}
+.chartbox{position:relative}
+.skills td:first-child{min-width:11rem}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.9rem}
+.legend i{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;margin-right:.35rem;vertical-align:-1px}
+.legend i.dash{width:1.4rem;height:0;border-radius:0;border-top:2px dashed var(--muted);vertical-align:.25rem}
+svg.chart{width:100%;height:auto;display:block}
+.grid{stroke:var(--line);stroke-width:1} .ref{stroke:var(--muted);stroke-width:1;stroke-dasharray:4 4}
+.ax{fill:var(--muted);font-size:11px;font-family:var(--body)} .endl{fill:var(--ink);font-size:12px;font-weight:700;font-family:var(--body)}
+.cross{stroke:var(--ink);stroke-width:1;opacity:0} .hit{cursor:crosshair}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:.35rem .6rem;font-size:.85rem;line-height:1.35;white-space:nowrap;z-index:3;font-variant-numeric:tabular-nums}
+.tip i{display:inline-block;width:.65rem;height:.65rem;border-radius:50%;margin-right:.35rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{border-bottom:2px solid var(--line);padding:.3rem .5rem;text-align:left;vertical-align:top}
+th{font-weight:700;color:var(--muted);white-space:nowrap} td.n,th.n{text-align:right;white-space:nowrap}
+td small{display:block;color:var(--muted)}
+.notes{display:grid;gap:.5rem;list-style:none;margin:0;padding:0}
+.notes li{border-left:6px solid var(--yel);background:var(--chalk);border-radius:0 10px 10px 0;padding:.35rem .7rem}
+.notes .who{font-weight:700}
+textarea{width:100%;min-height:15rem;border:3px solid var(--ink);border-radius:12px;padding:.6rem .8rem;background:var(--paper);font-size:.9rem;line-height:1.4}
+#pastetext{min-height:5rem;font-size:.8rem}
+.tin{border:3px solid var(--ink);border-radius:10px;padding:.25rem .6rem;background:var(--paper);min-width:min(32rem,100%)}
+#syncrow .msg{font-weight:700}
+summary{cursor:pointer;font-weight:700} .pastein{display:grid;gap:.5rem;margin-top:.5rem}
+summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+select{border:3px solid var(--ink);border-radius:10px;padding:.2rem .5rem;background:var(--paper)}
+.sub{color:var(--muted);font-size:.92rem;max-width:80ch}
+.headrow{display:flex;flex-wrap:wrap;gap:.2rem 1rem;align-items:baseline;justify-content:space-between}
+[hidden]{display:none!important}
+@media (max-width:860px){ .grid2{grid-template-columns:minmax(0,1fr)} }
+@media (prefers-reduced-motion:reduce){ .btn:active,.filebtn:active{transform:none} }
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">Quest <b>141</b> Tracker</div><p class="status" id="status" role="status">Starting up.</p></header>
+<main>
+  <div id="banner"></div>
+  <section class="box" id="syncbox" aria-labelledby="h-sync">
+    <div class="headrow"><h2 id="h-sync">Data from Google Drive</h2><span class="facts" id="synclast"></span></div>
+    <div class="row" id="syncrow"><button class="btn" type="button" id="syncnow">Update now</button><span class="msg" id="syncmsg" role="status"></span></div>
+    <details id="syncset"><summary>Connection settings</summary>
+      <div class="pastein">
+        <p class="sub">Use the same Google script address as in the game. The reading word is the READ_KEY word in the script, not the class word the Chromebooks use. Both are kept in this browser only, so set this up on your own computer, not a shared one.</p>
+        <div class="row"><label for="surl">Script address</label><input id="surl" class="tin" type="url" placeholder="https://script.google.com/macros/s/.../exec" spellcheck="false"></div>
+        <div class="row"><label for="skey">Reading word</label><input id="skey" class="tin" type="password" autocomplete="off"></div>
+        <div class="row"><button class="btn" type="button" id="ssave">Save and update</button><button class="btn quiet" type="button" id="sall">Get everything again</button><button class="btn quiet" type="button" id="sforget">Disconnect this browser</button></div>
+      </div>
+    </details>
+  </section>
+  <section class="box add" id="drop" aria-labelledby="h-add">
+    <h2 id="h-add">Or add data files by hand</h2>
+    <p>In the game each student taps Sign out, then Save my data file. Bring the files here and add them all at once. A zip of them works too, such as the one Google Drive makes when you download a folder. Each file holds that student's last 45 days, so a day when you do not collect loses nothing, and adding a file twice changes nothing.</p>
+    <div class="row"><input id="files" type="file" accept=".json,application/json,.zip,application/zip" multiple><label class="filebtn" id="filebtn" for="files">Choose data files</label><span class="sub">or drop them on this box</span></div>
+    <details id="pastebox"><summary>A Chromebook would not save the file? Paste copied data instead</summary>
+      <div class="pastein"><p class="sub">The game then offers Copy my data. Paste what was copied into this box. Data from several students, pasted one after another, is fine.</p>
+      <textarea id="pastetext" aria-label="Pasted data" spellcheck="false"></textarea>
+      <div class="row"><button class="btn" type="button" id="pasteadd">Add the pasted data</button></div></div>
+    </details>
+    <p class="msg" id="importmsg" role="status"></p>
+  </section>
+  <section id="classsec" aria-labelledby="h-class"><h2 id="h-class">Class at a glance</h2><p class="sub" id="classsub"></p><div class="cards" id="class"></div><div class="row" id="olderrow" hidden><button class="btn quiet" type="button" id="older">Load earlier months</button></div></section>
+  <section id="student"></section>
+  <section class="box" id="sumsec" aria-labelledby="h-sum">
+    <h2 id="h-sum">Summary to paste to Claude</h2>
+    <p class="sub">Results and every staff note, in plain text. Copy it into your planning chat and ask for changes to the quests or for tomorrow's plan.</p>
+    <div class="row"><label for="range">Cover</label><select id="range"><option value="5">the last 5 school days</option><option value="10">the last 10 school days</option><option value="0">every day shown</option></select><button class="btn" id="copy" type="button">Copy the summary</button><span class="msg" id="copymsg" role="status"></span></div>
+    <textarea id="summary" readonly aria-label="Summary text"></textarea>
+    <div class="row" id="csvrow"><button class="btn quiet" type="button" id="savecsv">Save every day shown as one spreadsheet (CSV)</button><span class="msg" id="csvmsg" role="status"></span></div>
+  </section>
+  <p class="sub" id="foot"></p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>Number.isFinite(+v)?+v:0;
+const cut=(v,n)=>String(v==null?'':v).slice(0,n);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const pad=n=>String(n).padStart(2,'0');
+const SERIES=[['lit','Literacy','#257de0'],['math','Math','#f47230'],['ind','Independent','#00b894']];
+const LEVELS={cia:'Ciara level',luk:'Luka level',jax:'Jackson level',isa:'Isabelle level'};
+const PROMPTS=['no prompts','1 or 2 prompts','3 or more prompts'];
+const COACH=['got it','with help','not yet'];
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+const levelOf=life=>Math.floor((Math.sqrt(1+life/37.5)-1)/2)+1;
+const rankOf=l=>[[1,'Rookie'],[2,'Bronze'],[4,'Silver'],[6,'Gold'],[8,'Platinum'],[10,'Legend']].filter(r=>l>=r[0]).pop()[1];
+const dt=d=>new Date(d+'T12:00:00');
+const nice=d=>dt(d).toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric'});
+const short=d=>dt(d).toLocaleDateString('en-CA',{month:'short',day:'numeric'});
+const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':(o&&typeof o==='object')?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o===undefined?null:o);
+function monthsBack(k){ const d=new Date(); d.setDate(1); d.setMonth(d.getMonth()-k); return d.getFullYear()+'-'+pad(d.getMonth()+1); }
+
+let store={players:{},days:{}}, example=false, sel=null, DB=null, DL=null, mode='loading', loadedFrom='0000-00', queue=Promise.resolve(), runId=0;
+const dirtyP=new Set(), dirtyM=new Set();
+const setStatus=t=>{ $('status').textContent=t; };
+
+/* ---------- one day, in the small shape that is kept ---------- */
+function slim(D){ if(!D||typeof D!=='object') return null;
+  const q=(Array.isArray(D.q)?D.q:[]).slice(0,40).map(x=>{ x=x||{}; const n=num(x.n), o={z:cut(x.z,6),name:cut(x.name,60),n,f:Math.min(num(x.f),n),pts:num(x.pts),stars:num(x.stars),secs:num(x.secs)};
+    if(x.helper) o.helper=cut(x.helper,30); const notes=(Array.isArray(x.notes)?x.notes:[]).map(t=>cut(t,200)).filter(Boolean).slice(0,3); if(notes.length) o.notes=notes; return o; });
+  const fb=(Array.isArray(D.fb)?D.fb:[]).slice(0,20).map(v=>{ v=v||{}; const o={at:cut(v.at,5),by:cut(v.by,30),about:cut(v.about,60),tags:(Array.isArray(v.tags)?v.tags:[]).map(t=>cut(t,30)).slice(0,10)}; if([0,1,2].includes(v.prompts)) o.prompts=v.prompts; if(v.text) o.text=cut(v.text,400); return o; });
+  const o={q}; if(fb.length) o.fb=fb;
+  if(D.side){ o.side=true; if(D.sideBy) o.sideBy=cut(D.sideBy,30); }
+  if(D.coach&&typeof D.coach==='object'){ const r=(Array.isArray(D.coach.r)?D.coach.r.join(''):String(D.coach.r||'')).replace(/[^012]/g,'').slice(0,8); o.coach={t:cut(D.coach.title||D.coach.t,60),r}; }
+  if(D.triple) o.triple=true; if(num(D.crate)) o.crate=num(D.crate); if([1,2].includes(D.comeback)) o.comeback=D.comeback;
+  if(D.cq&&num(D.cq.n)) o.cq={n:num(D.cq.n),f:Math.min(num(D.cq.f),num(D.cq.n)),pts:num(D.cq.pts)};
+  if(D.exp) o.exp=cut(D.exp,30);
+  return (q.length||fb.length||o.side||o.coach||o.cq)?o:null; }
+function normPlayer(v){ v=v||{}; return {name:cut(v.name,40),track:cut(v.track,8),pts:num(v.pts),life:num(v.life),streak:num(v.streak),best:num(v.best),badges:num(v.badges),quests:num(v.quests),
+  prizes:(Array.isArray(v.prizes)?v.prizes:[]).slice(-20).map(t=>({name:cut(t&&t.name,60),cost:num(t&&t.cost),date:cut(t&&t.date,10)})),exp:cut(v.exp,30),first:cut(v.first,10),last:cut(v.last,10),
+  skills:(Array.isArray(v.skills)?v.skills:[]).slice(0,80).map(s=>({z:cut(s&&s.z,6),name:cut(s&&s.name,60),skill:cut(s&&s.skill,120)}))}; }
+function stat(day){ const o={n:0,f:0,pts:0,q:0,secs:0,z:{lit:{n:0,f:0,q:0},math:{n:0,f:0,q:0},ind:{n:0,f:0,q:0}}};
+  day.q.forEach(q=>{ o.n+=q.n; o.f+=q.f; o.pts+=q.pts; o.secs+=q.secs; o.q++; const z=o.z[q.z]; if(z){ z.n+=q.n; z.f+=q.f; z.q++; } });
+  if(day.cq) o.pts+=day.cq.pts; o.pct=o.n?Math.round(100*o.f/o.n):null; Object.values(o.z).forEach(z=>{ z.pct=z.n?Math.round(100*z.f/z.n):null; }); return o; }
+const band=p=>p===null?null:p>=85?['On track','good']:p>=65?['Getting there','warn']:['Needs support','bad'];
+const pill=b=>b?`<span class="pill ${b[1]}">${b[0]}</span>`:'';
+const pids=()=>Object.keys(store.players).sort((a,b)=>store.players[a].name.localeCompare(store.players[b].name));
+const daysOf=pid=>Object.keys(store.days[pid]||{}).sort();
+const classDates=()=>[...new Set(pids().flatMap(daysOf))].sort();
+const mins=s=>s<=0?'':s<60?s+' s':Math.round(s/60)+' min';
+function trendOf(pid){ const st=daysOf(pid).map(d=>stat(store.days[pid][d])).filter(s=>s.n>0); if(st.length<4) return null;
+  const pool=a=>Math.round(100*a.reduce((t,s)=>t+s.f,0)/a.reduce((t,s)=>t+s.n,0)), now=pool(st.slice(-3)), was=pool(st.slice(-6,-3)), diff=now-was;
+  return {now,was,diff,text:diff>=5?'Up '+diff+' points':diff<=-5?'Down '+(-diff)+' points':'Holding steady',mark:diff>=5?'▲':diff<=-5?'▼':'●',moved:Math.abs(diff)>=5}; }
+const levelName=p=>{ const l=LEVELS[p.track]||''; return l&&!l.toLowerCase().startsWith(p.name.toLowerCase()+' ')?l:''; };
+function skillRows(pid,dates){ const by={}, cat=store.players[pid].skills||[];
+  (dates||daysOf(pid)).forEach(d=>((store.days[pid]||{})[d]||{q:[]}).q.forEach(q=>{ const k=q.z+'|'+q.name; (by[k]=by[k]||{z:q.z,name:q.name,plays:[]}).plays.push([d,q.n,q.f]); }));
+  return Object.values(by).map(s=>{ const pc=a=>{ const n=a.reduce((t,p)=>t+p[1],0), f=a.reduce((t,p)=>t+p[2],0); return n?Math.round(100*f/n):null; };
+    s.skill=(cat.find(c=>c.z===s.z&&c.name===s.name)||{}).skill||''; s.last=pc(s.plays.slice(-3)); s.change=s.plays.length>=4?s.last-pc(s.plays.slice(0,-3).slice(-3)):null;
+    s.call=s.plays.length<2||s.last===null?['Too early to tell','none']:s.last<65?['Reteach','bad']:s.plays.length>=3&&s.last>=90?['Ready to step up','good']:['Keep practising','warn']; return s; })
+    .sort((a,b)=>(a.last===null?101:a.last)-(b.last===null?101:b.last)||a.name.localeCompare(b.name)); }
+function notesOf(pid,dates){ const out=[]; (dates||daysOf(pid)).forEach(d=>(((store.days[pid]||{})[d]||{}).fb||[]).forEach(v=>out.push([d,v]))); return out; }
+const noteText=v=>[v.tags.join(', '),v.prompts!==undefined?PROMPTS[v.prompts]:'',v.text?'"'+v.text+'"':''].filter(Boolean).join('; ');
+
+/* ---------- saved history: the page's own private data when it is open in Claude, this browser otherwise ---------- */
+function withLimit(p,ms){ return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'slow'}),ms))]); }
+async function fetchMonths(from,op){ const snap=await DB.collection('months').where('month',op||'>=',from).limit(1000).get(); return snap.docs.map(d=>d.data()).filter(v=>v&&typeof v.pid==='string'&&v.days&&typeof v.days==='object'); }
+function mergeLoaded(list){ list.forEach(v=>{ if(!/^[a-z0-9_-]{1,60}$/.test(v.pid)) return; const days=store.days[v.pid]=store.days[v.pid]||{};
+  Object.keys(v.days).forEach(d=>{ if(!DATE_RE.test(d)) return; const nw=slim(v.days[d]), cur=days[d]; if(nw&&(!cur||String(nw.exp||'')>String(cur.exp||''))) days[d]=nw; }); }); }
+async function start(){ const me=++runId; store={players:{},days:{}}; example=false; sel=null; mode='loading'; dirtyP.clear(); dirtyM.clear(); render(); let user=null; DB=null;
+  try{ if(window.claude&&typeof window.claude.use==='function'){ const got=await Promise.all(['db','user','downloads'].map(n=>window.claude.use(n).catch(()=>null))); DB=got[0]; user=got[1]; DL=got[2]; } }catch(e){ DB=null; }
+  if(me!==runId) return;
+  if(DB){ let owner=null; try{ owner=user?await user.isOwner():null; }catch(e){}
+    if(owner===false){ mode='locked'; setStatus('Private class data.'); render(); return; }
+    setStatus('Loading the saved history.'); const from=monthsBack(2), slow=setTimeout(()=>{ if(me===runId&&mode==='loading'){ mode='slow'; setStatus('The saved history cannot be reached yet. Still trying.'); render(); } },10000);
+    try{ const res=await Promise.all([DB.collection('players').limit(1000).get(),fetchMonths(from)]); clearTimeout(slow); if(me!==runId) return;
+      res[0].docs.forEach(d=>{ const v=d.data(); if(v&&v.name&&/^[a-z0-9_-]{1,60}$/.test(d.id)) store.players[d.id]=normPlayer(v); }); mergeLoaded(res[1]); loadedFrom=from; mode='db';
+      setStatus(pids().length?'History loaded.':'No history saved yet.'); }
+    catch(e){ clearTimeout(slow); if(me!==runId) return; mode='dbfail'; setStatus('The saved history cannot be reached yet.'); render(); return; } }
+  else { mode='local'; loadedFrom='0000-00'; try{ const v=JSON.parse(localStorage.getItem('q141tracker')||'null'); if(v&&v.players&&v.days){ Object.keys(v.players).forEach(pid=>{ store.players[pid]=normPlayer(v.players[pid]); }); mergeLoaded(Object.keys(v.days).map(pid=>({pid,days:v.days[pid]}))); } }catch(e){}
+    setStatus(conn()?'':'Not connected to Google Drive yet.'); }
+  if(!pids().length) loadExample(); render(); }
+function fit(doc){ const size=o=>new TextEncoder().encode(JSON.stringify(o)).length; if(size(doc)<230000) return doc;
+  for(const d of Object.keys(doc.days).sort()){ doc.days[d].q.forEach(q=>{ delete q.notes; }); if(size(doc)<230000) break; } return doc; }
+async function writeDoc(path,data){ try{ await DB.doc(path).set(data); }catch(e){ if(e&&e.code==='unavailable'){ await wait(500+Math.random()*900); await DB.doc(path).set(data); } else throw e; } }
+async function persist(){ if(example||!(dirtyP.size||dirtyM.size)) return;
+  if(mode==='local'){ try{ localStorage.setItem('q141tracker',JSON.stringify(store)); dirtyP.clear(); dirtyM.clear(); }catch(e){ setStatus('This browser would not keep a copy. Update now still brings everything back from Drive.'); } return; }
+  if(mode!=='db') return; setStatus('Saving.'); let key=null;
+  try{ for(const pid of [...dirtyP]){ key=pid; dirtyP.delete(pid); if(store.players[pid]) await writeDoc('players/'+pid,store.players[pid]); }
+    for(const k of [...dirtyM]){ key=k; dirtyM.delete(k); const pid=k.split('|')[0], month=k.split('|')[1], days={}; if(!store.players[pid]) continue; daysOf(pid).filter(d=>d.startsWith(month)).forEach(d=>{ days[d]=store.days[pid][d]; }); await writeDoc('months/'+pid+'_'+month,fit({pid,month,days})); }
+    const now=new Date(); setStatus('Saved at '+(now.getHours()%12||12)+':'+pad(now.getMinutes())+(now.getHours()<12?' am':' pm')+'.'); }
+  catch(e){ if(key){ (key.includes('|')?dirtyM:dirtyP).add(key); } const code=e&&e.code;
+    setStatus(code==='quota_exceeded'?'The saved history is full. Remove a student who has left, then add the files again.':code==='invalid_argument'?'This page is not allowed to save here. The new days show, but they are not kept.':'Could not save just now. The new days show. Add the same files again in a minute to keep them.'); } }
+async function unpack(list){ const files=[]; let badzip=0;
+  for(const f of list){ if(!/\.zip$/i.test(f.name||'')){ files.push(f); continue; }
+    if(!window.JSZip){ badzip++; continue; }
+    try{ const zip=await window.JSZip.loadAsync(f); Object.keys(zip.files).slice(0,600).forEach(name=>{ const e=zip.files[name]; if(!e.dir&&/\.json$/i.test(name)&&!/(^|\/)\._/.test(name)&&!name.startsWith('__MACOSX/')) files.push({name,text:()=>e.async('string')}); }); }catch(e){ badzip++; } }
+  return {files,badzip}; }
+async function addFiles(list,quiet){ if(mode!=='db'&&mode!=='local') return null; const msg=quiet?{textContent:''}:$('importmsg'), read=[], removed=removedSet(); let bad=0; msg.textContent='Reading the files.'; const un=await unpack(list);
+  for(const f of un.files){ let o=null; try{ o=JSON.parse(await f.text()); }catch(e){} const keys=o&&typeof o==='object'?Object.keys(o).filter(k=>k.startsWith('p:')&&o[k]&&typeof o[k]==='object'&&o[k].days&&typeof o[k].days==='object'):[];
+    if(!keys.length){ bad++; continue; } const exp=cut((o.meta&&o.meta.exported)||new Date().toISOString(),30);
+    read.push({exp,players:keys.map(k=>{ const p=o[k], pid=cut(p.id||k.slice(2),60).toLowerCase().replace(/[^a-z0-9_-]+/g,'_'), days={}, skills=[];
+      Object.keys(p.days).forEach(d=>{ if(!DATE_RE.test(d)) return; const day=slim(p.days[d]); if(!day) return; days[d]=day; (Array.isArray(p.days[d].q)?p.days[d].q:[]).forEach(x=>{ if(x&&x.skill) skills.push({z:cut(x.z,6),name:cut(x.name,60),skill:cut(x.skill,120)}); }); });
+      return {pid,p,days,skills}; }).filter(x=>x.pid&&!removed.has(x.pid))}); }
+  const badText=(bad?` ${bad} ${bad===1?'file was':'files were'} not a Quest 141 data file and ${bad===1?'was':'were'} left out.`:'')+(un.badzip?' A zip file could not be opened. Unzip it first, then add the files inside.':'');
+  if(!read.length){ msg.textContent=badText.trim()||'No Quest 141 data files were found in what you added.'; return {added:0,changed:0,bad}; }
+  const first=read.flatMap(r=>r.players.flatMap(x=>Object.keys(x.days))).sort()[0];
+  if(mode==='db'&&first&&first.slice(0,7)<loadedFrom){ try{ mergeLoaded(await withLimit(fetchMonths(first.slice(0,7)),10000)); loadedFrom=first.slice(0,7); }catch(e){ msg.textContent='The saved history could not be checked, so nothing was added. Try again in a minute.'; return null; } }
+  if(example){ store={players:{},days:{}}; example=false; sel=null; }
+  let added=0, changed=0;
+  read.sort((a,b)=>a.exp<b.exp?-1:1).forEach(r=>r.players.forEach(x=>{ const old=store.players[x.pid], before=old?stable(old):'', cur=old||normPlayer({});
+    if(!old||!(old.exp>r.exp)){ const p=x.p; Object.assign(cur,{name:cut(p.name||x.pid,40),track:cut(p.track,8),pts:num(p.pts),life:num(p.life),streak:num(p.streak),best:num(p.best),badges:Array.isArray(p.badges)?p.badges.length:0,quests:num(p.stats&&p.stats.quests),
+      prizes:(Array.isArray(p.tickets)?p.tickets:[]).filter(t=>t&&t.status==='paid').map(t=>({name:cut(t.name,60),cost:num(t.cost),date:cut(typeof t.paid==='string'?t.paid:t.date,10)})).slice(-20),exp:r.exp}); }
+    store.players[x.pid]=cur; const days=store.days[x.pid]=store.days[x.pid]||{};
+    Object.keys(x.days).forEach(d=>{ const day=x.days[d], have=days[d]; if(!have){ day.exp=r.exp; days[d]=day; added++; dirtyM.add(x.pid+'|'+d.slice(0,7)); return; }
+      const rest=Object.assign({},have); delete rest.exp; if(stable(rest)!==stable(day)&&!(String(have.exp||'')>r.exp)){ day.exp=r.exp; days[d]=day; changed++; dirtyM.add(x.pid+'|'+d.slice(0,7)); } });
+    x.skills.forEach(s=>{ const hit=cur.skills.find(c=>c.z===s.z&&c.name===s.name); if(hit) hit.skill=s.skill; else if(cur.skills.length<80) cur.skills.push(s); });
+    const ds=daysOf(x.pid); if(ds.length){ cur.first=cur.first&&cur.first<ds[0]?cur.first:ds[0]; cur.last=cur.last&&cur.last>ds[ds.length-1]?cur.last:ds[ds.length-1]; }
+    if(stable(cur)!==before) dirtyP.add(x.pid); }));
+  msg.textContent=`Read ${read.length} ${read.length===1?'set of data':'sets of data'}: ${added} new ${added===1?'day':'days'}, ${changed} updated.${!added&&!changed?' Nothing new in them.':''}${badText}`;
+  render(); await persist(); return {added,changed,bad}; }
+async function loadOlder(){ if(mode!=='db') return; setStatus('Loading earlier months.'); try{ mergeLoaded(await withLimit(fetchMonths(loadedFrom,'<'),10000)); loadedFrom='0000-00'; setStatus('Every saved month is loaded.'); render(); }catch(e){ setStatus('The earlier months cannot be reached yet. Try again in a minute.'); } }
+function removedSet(){ try{ return new Set(JSON.parse(localStorage.getItem('q141removed')||'[]')); }catch(e){ return new Set(); } }
+async function removeStudent(pid){ try{ const r=removedSet(); r.add(pid); localStorage.setItem('q141removed',JSON.stringify([...r])); }catch(e){} delete store.players[pid]; delete store.days[pid]; dirtyP.delete(pid); [...dirtyM].forEach(k=>{ if(k.split('|')[0]===pid) dirtyM.delete(k); }); sel=null; render();
+  if(mode==='db'){ try{ const snap=await DB.collection('months').where('pid','==',pid).limit(1000).get(); for(const d of snap.docs) await DB.doc('months/'+d.id).delete(); await DB.doc('players/'+pid).delete(); setStatus('Removed.'); }catch(e){ setStatus('Could not remove the saved copy. Reopen the page and try again.'); } }
+  else if(mode==='local'){ try{ localStorage.setItem('q141tracker',JSON.stringify(store)); setStatus('Removed.'); }catch(e){} } }
+function loadExample(){ example=true; const who=[['example_a','Example A','isa',58,4],['example_b','Example B','jax',72,2],['example_c','Example C','luk',90,1]], dates=[], d=new Date(); d.setHours(12,0,0,0);
+  while(dates.length<6){ if(d.getDay()!==0&&d.getDay()!==6) dates.unshift(d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())); d.setDate(d.getDate()-1); }
+  const quests=[['lit','Example word quest','Reads and spells short words'],['math','Example number quest','Counts on and compares numbers'],['ind','Example workshop quest','Finishes a task alone']];
+  who.forEach((w,pi)=>{ let life=0; store.days[w[0]]={}; dates.forEach((date,i)=>{ if(pi===1&&i===3) return;
+      const q=quests.map((z,k)=>{ const p=Math.max(20,Math.min(100,w[3]+i*w[4]*2+(k-1)*8+((i*7+k*5+pi*3)%9)-4)), f=Math.round(p/20); life+=40+f*10; const o={z:z[0],name:z[1],n:5,f,pts:40+f*10,stars:f>=5?3:f>=3?2:1,secs:150+k*40}; if(pi<2) o.helper='Helper'; return o; });
+      const day={q,triple:true,crate:40}; if(i%2===0) day.side=true; if(pi===0&&i===1) day.fb=[{at:'12:10',by:'Helper',about:'Example number quest',tags:['Rushed'],prompts:2,text:'Example note: tapped before counting.'}]; if(pi===0&&i===5) day.fb=[{at:'12:15',by:'Helper',about:'Today in general',tags:['Stayed focused'],prompts:1,text:'Example note: slowed down and counted out loud.'}];
+      store.days[w[0]][date]=day; });
+    store.players[w[0]]=normPlayer({name:w[1],track:w[2],pts:Math.max(0,life-150),life,streak:pi===1?2:6,best:6,badges:3,quests:18,first:dates[0],last:dates[5],skills:quests.map(z=>({z:z[0],name:z[1],skill:z[2]}))}); }); }
+
+/* ---------- drawing ---------- */
+function spark(vals){ const pts=vals.map((v,i)=>v===null?null:[vals.length>1?4+112*i/(vals.length-1):60,40-34*v/100]).filter(Boolean); if(!pts.length) return '<svg class="spark" viewBox="0 0 120 44" aria-hidden="true"></svg>';
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(''), last=pts[pts.length-1];
+  return `<svg class="spark" viewBox="0 0 120 44" preserveAspectRatio="none" aria-hidden="true"><path d="${line}L${last[0].toFixed(1)},43L${pts[0][0].toFixed(1)},43Z" fill="#257de0" opacity=".12"/><path d="${line}" fill="none" stroke="#257de0" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`; }
+function lineChart(host,dates,series){ const W=720,H=300,m={l:44,r:126,t:14,b:30}, n=dates.length, iw=W-m.l-m.r, ih=H-m.t-m.b, x=i=>m.l+(n>1?iw*i/(n-1):iw/2), y=v=>m.t+ih*(1-v/100), rad=n>31?3:4, step=Math.ceil(n/8);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of rounds right on the first try, by subject and by day. The day by day table below holds the same numbers.">`;
+  [0,25,50,75,100].forEach(g=>{ s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${y(g)}" y2="${y(g)}"/><text class="ax" x="${m.l-8}" y="${y(g)+4}" text-anchor="end">${g}%</text>`; });
+  s+=`<line class="ref" x1="${m.l}" x2="${W-m.r}" y1="${y(85)}" y2="${y(85)}"/>`;
+  dates.forEach((d,i)=>{ if((n-1-i)%step===0) s+=`<text class="ax" x="${x(i).toFixed(1)}" y="${H-9}" text-anchor="middle">${esc(short(d))}</text>`; });
+  series.forEach(se=>{ let path='', pen=false; se.vals.forEach((v,i)=>{ if(v===null){ pen=false; return; } path+=(pen?'L':'M')+x(i).toFixed(1)+','+y(v).toFixed(1); pen=true; });
+    s+=`<path d="${path}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`; se.vals.forEach((v,i)=>{ if(v!==null) s+=`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${rad}" fill="${se.color}" stroke="#fff" stroke-width="2"/>`; }); });
+  const ends=series.map(se=>{ let i=n-1; while(i>=0&&se.vals[i]===null) i--; return i<0?null:{se,v:se.vals[i],y:y(se.vals[i])}; }).filter(Boolean).sort((a,b)=>a.y-b.y);
+  for(let k=1;k<ends.length;k++) if(ends[k].y-ends[k-1].y<16) ends[k].y=ends[k-1].y+16;
+  const over=ends.length?ends[ends.length-1].y-(m.t+ih):0; if(over>0) ends.forEach(e=>{ e.y-=over; });
+  ends.forEach(e=>{ s+=`<circle cx="${W-m.r+14}" cy="${e.y.toFixed(1)}" r="4" fill="${e.se.color}"/><text class="endl" x="${W-m.r+22}" y="${(e.y+4).toFixed(1)}">${esc(e.se.name)} ${e.v}%</text>`; });
+  s+=`<line class="cross" y1="${m.t}" y2="${m.t+ih}"/>`; const w=n>1?iw/(n-1):iw;
+  dates.forEach((d,i)=>{ s+=`<rect class="hit" data-i="${i}" x="${(x(i)-w/2).toFixed(1)}" y="${m.t}" width="${w.toFixed(1)}" height="${ih}" fill="transparent"/>`; });
+  host.innerHTML='<div class="legend">'+series.map(se=>`<span><i style="background:${se.color}"></i>${esc(se.name)}</span>`).join('')+'<span><i class="dash"></i>On track from 85%</span></div>'+s+'</svg><div class="tip" hidden></div>';
+  const tip=host.querySelector('.tip'), cross=host.querySelector('.cross'), svg=host.querySelector('svg.chart');
+  const show=i=>{ cross.setAttribute('x1',x(i)); cross.setAttribute('x2',x(i)); cross.style.opacity=.5; tip.innerHTML='<b>'+esc(nice(dates[i]))+'</b><br>'+series.map(se=>`<i style="background:${se.color}"></i>${esc(se.name)}: ${se.vals[i]===null?'no quests':se.vals[i]+'%'}`).join('<br>'); tip.hidden=false;
+    const r=svg.getBoundingClientRect(), hr=host.getBoundingClientRect(), px=r.width*x(i)/W, tw=tip.offsetWidth; tip.style.left=Math.max(0,px+12+tw>r.width?px-12-tw:px+12)+'px'; tip.style.top=(r.top-hr.top+r.height*m.t/H+4)+'px'; };
+  const hide=()=>{ cross.style.opacity=0; tip.hidden=true; };
+  host.querySelectorAll('.hit').forEach(h=>{ const i=+h.dataset.i; h.addEventListener('mouseenter',()=>show(i)); h.addEventListener('click',()=>show(i)); h.addEventListener('mouseleave',hide); }); }
+
+function render(){ const ps=pids(), cd=classDates(), lastDate=cd[cd.length-1], live=mode==='db'||mode==='local';
+  const b=$('banner'); b.textContent='';
+  if(mode==='locked'){ const p=document.createElement('p'); p.className='banner'; p.textContent='This tracker holds class data that only the owner of the page can open.'; b.appendChild(p); }
+  else if(mode==='dbfail'||mode==='slow'){ const p=document.createElement('p'), r=document.createElement('button'); p.className='banner'; p.textContent=mode==='slow'?'The saved history is taking a long time to load. Still trying. Files can be added once it is here.':'The saved history cannot be reached right now, so files cannot be added yet.'; r.className='btn'; r.type='button'; r.textContent='Try again'; r.addEventListener('click',()=>start()); p.appendChild(r); b.appendChild(p); }
+  else if(example){ const p=document.createElement('p'); p.className='banner'; p.textContent='This is example data so you can see how the page works. It goes away when your first real data arrives.'; b.appendChild(p); }
+  ['drop','classsec','student','sumsec'].forEach(id=>{ $(id).hidden=mode==='locked'; }); $('files').disabled=!live; $('pasteadd').disabled=!live; $('filebtn').classList.toggle('off',!live);
+  $('csvrow').hidden=example||!ps.length||!!(window.claude&&!DL);
+  $('foot').textContent=mode==='db'?'The class data is saved inside this page, and only you, the owner, can open it, even if the page is shared.':'';
+  if(mode==='locked') return;
+  $('classsub').textContent=mode==='loading'||mode==='slow'?'Loading the saved history.':cd.length?`${ps.length} ${ps.length===1?'student':'students'} and ${cd.length} school ${cd.length===1?'day':'days'} of data, ${nice(cd[0])} to ${nice(lastDate)}. Pick a student to see the detail.`:'';
+  $('olderrow').hidden=!(mode==='db'&&ps.some(pid=>store.players[pid].first&&store.players[pid].first.slice(0,7)<loadedFrom));
+  if(!sel||!store.players[sel]) sel=ps[0]||null;
+  $('class').innerHTML=ps.map(pid=>{ const p=store.players[pid], ds=daysOf(pid), last=ds[ds.length-1], st=last?stat(store.days[pid][last]):null, lvl=levelOf(p.life), tr=trendOf(pid), recent=notesOf(pid,ds.slice(-2)).map(v=>v[1]), flags=[];
+    if(last&&lastDate&&last<lastDate) flags.push('No data for '+short(lastDate)); if(recent.some(v=>v.tags.includes('Rushed'))) flags.push('Rushed'); if(recent.some(v=>v.prompts===2)) flags.push('3 or more prompts');
+    return `<button class="card${pid===sel?' sel':''}" type="button" data-pid="${esc(pid)}" aria-pressed="${pid===sel}"><span class="nm">${esc(p.name)}<small>Level ${lvl} ${rankOf(lvl)}</small></span><span class="big"><b>${st&&st.pct!==null?st.pct+'%':'none'}</b><span>${st?pill(band(st.pct)):''}<br><span class="facts">first try, ${last?esc(short(last)):'no days yet'}</span></span></span>${spark(cd.map(d=>store.days[pid]&&store.days[pid][d]?stat(store.days[pid][d]).pct:null))}<span class="trend">${tr?tr.mark+' '+tr.text+(tr.moved?' on the days before':''):'Trend shows after 4 days'}</span><span class="facts">${ds.length} of ${cd.length} days played, streak ${p.streak}, ${p.pts} points to spend</span><span>${flags.map(f=>`<span class="pill flag">${esc(f)}</span>`).join(' ')}</span></button>`; }).join('');
+  $('class').querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{ sel=c.dataset.pid; render(); }));
+  renderStudent(); renderSummary(); }
+function renderStudent(){ const host=$('student'); if(!sel){ host.innerHTML=''; return; } const p=store.players[sel], ds=daysOf(sel), lvl=levelOf(p.life), cd=classDates().filter(d=>ds.length&&d>=ds[0]), day=d=>store.days[sel][d];
+  const st=ds.map(d=>stat(day(d))), tn=st.reduce((a,s)=>a+s.n,0), tf=st.reduce((a,s)=>a+s.f,0), quests=st.reduce((a,s)=>a+s.q,0), helped=ds.reduce((a,d)=>a+day(d).q.filter(q=>q.helper).length,0), skills=skillRows(sel), notes=notesOf(sel).reverse(), tr=trendOf(sel);
+  const prompts=notesOf(sel).filter(v=>v[1].prompts!==undefined).slice(-6).map(v=>short(v[0])+' '+PROMPTS[v[1].prompts]);
+  let h=`<div class="headrow"><h2>${esc(p.name)}</h2><span class="facts">${esc(levelName(p))}${levelName(p)?', ':''}Level ${lvl} ${rankOf(lvl)}, ${p.life} points earned in all, ${p.pts} to spend, best streak ${p.best}</span></div>`;
+  const notesBox=`<div class="box"><h3>Staff notes</h3>${prompts.length?`<p class="sub">Prompting noted: ${esc(prompts.join(', '))}.</p>`:''}${notes.length?'<ul class="notes">'+notes.map(v=>`<li><span class="who">${esc(nice(v[0]))} ${esc(v[1].at)}, ${esc(v[1].by)}, about ${esc(v[1].about)}</span><br>${esc(noteText(v[1]))}</li>`).join('')+'</ul>':'<p class="sub">No staff notes yet. Helpers add them in the game with the note button on the top bar.</p>'}</div>`;
+  h+=`<div class="grid2"><div class="col"><div class="box"><h3>Right on the first try, by subject</h3><div class="chartbox" id="chart"></div><p class="sub">${tn?`${Math.round(100*tf/tn)}% overall across ${quests} ${quests===1?'quest':'quests'}. `:''}${tr?`Last 3 days ${tr.now}%, the days before ${tr.was}%. `:''}${helped?`${helped} ${helped===1?'quest':'quests'} started with a helper check.`:''}</p></div>${notesBox}</div>`;
+  h+=`<div class="box"><h3>Skills, weakest first</h3><div class="scroll"><table class="skills"><thead><tr><th>Quest</th><th class="n">Plays</th><th class="n">Last 3</th><th class="n">Change</th><th>Next step</th></tr></thead><tbody>${skills.map(s=>`<tr><td>${esc(s.name)}<small>${esc(s.skill)}</small></td><td class="n">${s.plays.length}</td><td class="n">${s.last===null?'':s.last+'%'}</td><td class="n">${s.change===null?'':s.change>4?'up '+s.change:s.change<-4?'down '+(-s.change):'steady'}</td><td><span class="pill ${s.call[1]}">${s.call[0]}</span></td></tr>`).join('')}</tbody></table></div><p class="sub">Next step looks at the last three plays of a quest. 90% or more over three plays is ready to step up. Under 65% needs reteaching with a helper.</p></div></div>`;
+  h+=`<div class="box"><h3>Day by day</h3><div class="scroll"><table><thead><tr><th>Day</th><th class="n">Quests</th><th class="n">Literacy</th><th class="n">Math</th><th class="n">Independent</th><th>First try</th><th class="n">Time on quests</th><th class="n">Quest points</th><th>Also done</th><th>Helper</th></tr></thead><tbody>${ds.slice().reverse().map(d=>{ const D=day(d), s=stat(D);
+    const also=[D.comeback===1?'Comeback Quest'+(D.cq?' '+D.cq.f+' of '+D.cq.n:''):D.comeback===2?'Comeback skipped by teacher':'',D.triple?'Daily Triple':'',D.side?'Street mission':'',D.coach?'Coach challenge'+(D.coach.t?' ('+D.coach.t+')':'')+': '+D.coach.r.split('').map(v=>COACH[+v]).join(', '):''].filter(Boolean).join('; '), hp=[...new Set(D.q.map(q=>q.helper).concat(D.sideBy).filter(Boolean))].join(', ');
+    return `<tr><td>${esc(nice(d))}</td><td class="n">${s.q}</td>${['lit','math','ind'].map(z=>`<td class="n">${s.z[z].pct===null?'':s.z[z].pct+'%'}</td>`).join('')}<td>${s.pct===null?'':s.pct+'% '+pill(band(s.pct))}</td><td class="n">${mins(s.secs)}</td><td class="n">${s.pts}</td><td>${esc(also)}</td><td>${esc(hp)}</td></tr>`; }).join('')}</tbody></table></div></div>`;
+  h+=`${p.prizes.length?`<p class="sub">Prizes cashed in: ${p.prizes.map(t=>esc(t.name)+' ('+t.cost+')').join(', ')}.</p>`:''}${example?'':`<div class="row"><button class="btn quiet" type="button" id="rm">Remove ${esc(p.name)} from the tracker</button></div>`}`;
+  host.innerHTML=h; if(cd.length) lineChart($('chart'),cd,SERIES.map(se=>({name:se[1],color:se[2],vals:cd.map(d=>day(d)?stat(day(d)).z[se[0]].pct:null)})));
+  const rm=$('rm'); if(rm){ let armed=false; rm.addEventListener('click',()=>{ if(!armed){ armed=true; rm.textContent='Tap again to remove every saved day for '+p.name; return; } const pid=sel; queue=queue.then(()=>removeStudent(pid)).catch(()=>{}); }); } }
+function renderSummary(){ const cd=classDates(), k=+$('range').value, dates=k?cd.slice(-k):cd, ps=pids(); if(!dates.length){ $('summary').value=''; return; }
+  let t=`Quest 141 tracker summary, ${nice(dates[0])} to ${nice(dates[dates.length-1])} (${dates.length} school ${dates.length===1?'day':'days'} with data).${example?' EXAMPLE DATA, not real students.':''}\nPlease use this to adjust each student's quests and to plan next steps. "First try" is the share of rounds answered right on the first attempt.\n`;
+  ps.forEach(pid=>{ const p=store.players[pid], ds=dates.filter(d=>store.days[pid]&&store.days[pid][d]), day=d=>store.days[pid][d], st=ds.map(d=>stat(day(d))), lvl=levelOf(p.life), z={}, missed=dates.filter(d=>!ds.includes(d)), tr=trendOf(pid);
+    ['lit','math','ind'].forEach(k2=>{ const n=st.reduce((a,s)=>a+s.z[k2].n,0), f=st.reduce((a,s)=>a+s.z[k2].f,0); z[k2]=n?Math.round(100*f/n)+'%':'no quests'; });
+    const tn=st.reduce((a,s)=>a+s.n,0), tf=st.reduce((a,s)=>a+s.f,0), secs=st.reduce((a,s)=>a+s.secs,0), sk=skillRows(pid,ds), up=sk.filter(s=>s.call[1]==='good'), re=sk.filter(s=>s.call[1]==='bad');
+    t+=`\n${p.name.toUpperCase()}${levelName(p)?' ('+levelName(p)+')':''}. Level ${lvl} ${rankOf(lvl)}, streak ${p.streak}, ${p.pts} points to spend.\n`;
+    t+=`Played ${ds.length} of ${dates.length} days${missed.length?' (no data: '+missed.map(short).join(', ')+')':''}. Quests: ${st.reduce((a,s)=>a+s.q,0)}${secs>=60&&ds.length?', about '+Math.round(secs/60/ds.length)+' min a day':''}. First try: ${tn?Math.round(100*tf/tn)+'%':'none'} overall; literacy ${z.lit}, math ${z.math}, independent ${z.ind}.\n`;
+    if(st.length>1) t+=`By day: ${ds.map((d,i)=>short(d)+' '+(st[i].pct===null?'no quests':st[i].pct+'%')).join(', ')}.\n`;
+    if(tr) t+=`Trend over all days shown: ${tr.text.toLowerCase()} (last 3 days ${tr.now}%, the days before ${tr.was}%).\n`;
+    if(up.length) t+=`Ready for a step up (90% or more over the last 3 plays): ${up.map(s=>s.name+' '+s.last+'%').join(', ')}.\n`;
+    if(re.length) t+=`Needs reteaching (under 65% over the last 3 plays): ${re.map(s=>s.name+' '+s.last+'%'+(s.skill?' ('+s.skill+')':'')).join(', ')}.\n`;
+    const helped=ds.reduce((a,d)=>a+day(d).q.filter(q=>q.helper).length,0), cnt=(k,one,many)=>k+' '+(k===1?one:many), cb=ds.filter(d=>day(d).comeback===1).length, extra=[helped?cnt(helped,'quest','quests')+' started with a helper check':'',cb?cnt(cb,'Comeback Quest','Comeback Quests'):'',cnt(ds.filter(d=>day(d).side).length,'street mission','street missions'),cnt(ds.filter(d=>day(d).coach).length,'coach challenge','coach challenges')].filter(Boolean).join(', '); t+=`Also: ${extra}.\n`;
+    const typed=[]; ds.forEach(d=>day(d).q.forEach(q=>(q.notes||[]).forEach(v=>typed.push(short(d)+': '+v)))); if(typed.length) t+=`Sentences typed: ${typed.slice(-4).join(' / ')}\n`;
+    const ns=notesOf(pid,ds); t+=ns.length?'Staff notes:\n'+ns.map(v=>`- ${short(v[0])}, ${v[1].by}, about ${v[1].about}: ${noteText(v[1])}`).join('\n')+'\n':'Staff notes: none.\n'; });
+  $('summary').value=t; }
+
+$('files').addEventListener('change',e=>{ const fl=[...e.target.files]; e.target.value=''; if(fl.length) queue=queue.then(()=>addFiles(fl)).catch(()=>{}); });
+const drop=$('drop'); ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.add('over'); })); ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{ e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop',e=>{ const fl=[...(e.dataTransfer&&e.dataTransfer.files||[])]; if(fl.length) queue=queue.then(()=>addFiles(fl)).catch(()=>{}); });
+function blobs(text){ const out=[], n=text.length; let i=0;
+  while(i<n&&out.length<200){ const s=text.indexOf('{',i); if(s<0) break; let depth=0, str=false, bs=false, e=-1;
+    for(let k=s;k<n;k++){ const c=text[k]; if(str){ if(bs) bs=false; else if(c==='\\') bs=true; else if(c==='"') str=false; } else if(c==='"') str=true; else if(c==='{') depth++; else if(c==='}'){ depth--; if(depth===0){ e=k; break; } } }
+    if(e<0) break; const part=text.slice(s,e+1); let ok=false; try{ const o=JSON.parse(part); ok=!!(o&&o.meta&&o.meta.app==='quest141'); }catch(err){}
+    if(ok){ out.push(part); i=e+1; } else i=s+1; }
+  return out; }
+$('pasteadd').addEventListener('click',()=>{ const ta=$('pastetext'), found=blobs(ta.value); if(!found.length){ $('importmsg').textContent=ta.value.trim()?'No Quest 141 data was found in what you pasted. Copy it again in the game and paste all of it.':'Paste the copied data into the box first.'; return; }
+  ta.value=''; queue=queue.then(()=>addFiles(found.map(t=>({name:'pasted.json',text:()=>Promise.resolve(t)})))).catch(()=>{}); });
+/* ---------- pulling from the Google script ---------- */
+const URL_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+function conn(){ try{ const c=JSON.parse(localStorage.getItem('q141conn')||'null'); return c&&URL_RE.test(c.url)&&c.key?c:null; }catch(e){ return null; } }
+function syncInfo(){ try{ return JSON.parse(localStorage.getItem('q141sync')||'{}')||{}; }catch(e){ return {}; } }
+function showSync(){ const c=conn(), s=syncInfo(); $('syncrow').hidden=!c; $('syncset').open=!c;
+  $('synclast').textContent=c?(s.at?'Last updated '+new Date(s.at).toLocaleString('en-CA',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Not updated yet'):'Not connected yet';
+  if(c){ $('surl').value=c.url; } }
+let syncing=false;
+async function pull(full){ const c=conn(), m=$('syncmsg'); if(!c||syncing) return; if(mode!=='local'&&mode!=='db') return; syncing=true; $('syncnow').disabled=true;
+  let since=full?0:(syncInfo().since||0), files=0, added=0, changed=0, now=0; const seen=new Set();
+  try{ for(let page=0;page<40;page++){ m.textContent=files?'Getting files ('+files+' so far).':'Checking Google Drive.';
+      const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),60000); let res;
+      try{ res=await fetch(c.url+'?read='+encodeURIComponent(c.key)+'&since='+since,{signal:ctl.signal}); }finally{ clearTimeout(t); }
+      const o=await res.json(); if(!o||o.ok!==true){ m.textContent=o&&o.error==='key'?'The reading word does not match READ_KEY in the script. Check it in Connection settings.':'The script answered, but not with Quest 141 data. Check the script address.'; return; }
+      now=o.now||Date.now(); const list=(Array.isArray(o.files)?o.files:[]).filter(f=>{ if(!f||typeof f.text!=='string') return false; const k=f.name+'|'+f.created; if(seen.has(k)) return false; seen.add(k); return true; }).map(f=>({name:String(f.name||'file.json'),text:()=>Promise.resolve(f.text)})); files+=list.length;
+      if(list.length){ const r=await addFiles(list,true); if(r){ added+=r.added; changed+=r.changed; } }
+      if(!o.more) break; since=num(o.last)||since; }
+    localStorage.setItem('q141sync',JSON.stringify({at:Date.now(),since:Math.max(0,now-120000)}));
+    m.textContent=files?`${files} new ${files===1?'file':'files'}: ${added} new ${added===1?'day':'days'}, ${changed} updated.`:'Up to date. No new files since last time.'; }
+  catch(e){ m.textContent=e&&e.name==='AbortError'?'Google took too long to answer. Try Update now again.':'Could not reach the script. Check the internet, the script address, and that the script is deployed for Anyone.'; }
+  finally{ syncing=false; $('syncnow').disabled=false; showSync(); } }
+$('syncnow').addEventListener('click',()=>{ queue=queue.then(()=>pull(false)).catch(()=>{}); });
+$('sall').addEventListener('click',()=>{ queue=queue.then(()=>pull(true)).catch(()=>{}); });
+$('ssave').addEventListener('click',()=>{ const url=$('surl').value.trim(), key=$('skey').value.trim(), m=$('syncmsg');
+  if(!URL_RE.test(url)){ $('syncrow').hidden=false; m.textContent='The script address should start with https://script.google.com/macros/s/ and end with /exec.'; return; }
+  if(!key){ $('syncrow').hidden=false; m.textContent='Type the reading word first.'; return; }
+  const old=conn(); try{ localStorage.setItem('q141conn',JSON.stringify({url,key})); if(!old||old.url!==url) localStorage.removeItem('q141sync'); }catch(e){} $('skey').value=''; showSync(); setStatus(''); queue=queue.then(()=>pull(false)).catch(()=>{}); });
+$('sforget').addEventListener('click',()=>{ try{ ['q141conn','q141sync'].forEach(k=>localStorage.removeItem(k)); }catch(e){} $('surl').value=''; $('syncmsg').textContent='Disconnected. The results already here stay until you clear this browser.'; showSync(); });
+$('older').addEventListener('click',()=>{ queue=queue.then(loadOlder).catch(()=>{}); });
+function csvAll(){ const sub={lit:'Literacy',math:'Math',ind:'Independent'}, rows=[['Date','Student','Kind','Subject','Quest','Skill','Rounds','Right first try','Percent','Points','Seconds','Helper or staff','Note']];
+  pids().forEach(pid=>{ const p=store.players[pid]; daysOf(pid).forEach(d=>{ const D=store.days[pid][d];
+    D.q.forEach(q=>rows.push([d,p.name,'quest',sub[q.z]||q.z,q.name,(p.skills.find(c=>c.z===q.z&&c.name===q.name)||{}).skill||'',q.n,q.f,q.n?Math.round(100*q.f/q.n):'',q.pts,q.secs,q.helper||'',(q.notes||[]).join(' / ')]));
+    if(D.cq) rows.push([d,p.name,'comeback quest','','','',D.cq.n,D.cq.f,D.cq.n?Math.round(100*D.cq.f/D.cq.n):'',D.cq.pts,'','','']);
+    if(D.side) rows.push([d,p.name,'street mission','','','','','','',40,'',D.sideBy||'','']);
+    if(D.coach) rows.push([d,p.name,'coach challenge','',D.coach.t,'','','','',50,'','',D.coach.r.split('').map(v=>COACH[+v]).join(' | ')]);
+    (D.fb||[]).forEach(v=>rows.push([d,p.name,'staff note','',v.about,'','','','','','',v.by,noteText(v)])); }); });
+  return rows.map(r=>r.map(v=>{ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(',')).join('\r\n'); }
+$('savecsv').addEventListener('click',async()=>{ const cd=classDates(), name='Quest141_tracker_'+(cd[cd.length-1]||'empty')+'.csv', data=String.fromCharCode(0xFEFF)+csvAll(), msg=$('csvmsg'); msg.textContent='';
+  if(DL){ try{ await DL.save({filename:name,data}); msg.textContent='Saved.'; }catch(e){ msg.textContent=e&&e.code==='declined'?'':'This view cannot save files. Open the page in a browser on a computer to save it.'; } return; }
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); msg.textContent='Saved.'; }catch(e){ msg.textContent='This browser would not save the file.'; } });
+$('range').addEventListener('change',renderSummary);
+$('copy').addEventListener('click',async()=>{ const ta=$('summary'); try{ await navigator.clipboard.writeText(ta.value); $('copymsg').textContent='Copied.'; }catch(e){ ta.focus(); ta.select(); $('copymsg').textContent='Press Ctrl and C to copy the selected text.'; } });
+showSync(); start().then(()=>{ if(conn()) queue=queue.then(()=>pull(false)).catch(()=>{}); });
+</script>
+</body>
+</html>
