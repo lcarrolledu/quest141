@@ -253,6 +253,46 @@ svg.av{display:block;border-radius:50%;border:4px solid var(--ink);flex:0 0 auto
 @media print{ body{background:#fff} .app>*{display:none!important} .app.shop>.ticketwrap,.app.locker>.cgrid{display:block!important} .tk-act,.app.locker .cright,.app.locker .cleft .btn,#fx{display:none!important} .ticket,.pcard{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact} .cleft{position:static} }
 
 .copyta{font-size:.8rem;font-family:monospace}
+
+/* ---------- UFLI lesson room ---------- */
+.ufbtn{background:#e6f0ff}
+.app.ufli{padding-bottom:1rem}
+.ufstart .row,.ufend .row{margin:.6rem 0}
+.ufcarry{background:#fff7d6;border:3px solid var(--ink);border-radius:16px;padding:.2rem 1rem .6rem;margin:.6rem 0}
+.ufcarry ul,.ufend ul{margin:.3rem 0 .2rem;padding-left:1.3rem}.ufcarry li,.ufend li{margin:.25rem 0}
+.ufwarm{display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0 .5rem}
+.ufwarm span{background:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:.05rem .7rem;font-weight:700;font-size:1.2rem}
+.ufhow{color:var(--muted);max-width:66ch}
+.ufhist{margin-top:.8rem}.ufhist summary{cursor:pointer;font-weight:700}
+.app.ufrun{display:flex;flex-direction:column;min-height:100vh}
+.ufhead{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;background:var(--ink);color:#fff;padding:.4rem 1rem}
+.ufhead b{font-family:var(--disp);font-weight:400;font-size:1.25rem}
+.ufdots{display:inline-flex;gap:5px}.ufdots i{width:22px;height:9px;border-radius:5px;background:#4b5a7a}.ufdots i.done{background:#6fd3a5}.ufdots i.cur{background:var(--yel)}
+.uftime{margin-left:auto;font-variant-numeric:tabular-nums;font-size:.95rem}.uftime.over{color:var(--yel);font-weight:700}
+.ufhead .btn{color:var(--ink)}
+.ufgrid{flex:1;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1rem;padding:.8rem 1rem;align-items:start}
+.ufkid{background:var(--paper);border:4px solid var(--ink);border-radius:22px;box-shadow:0 7px 0 var(--ink);padding:.7rem 1.3rem 1.1rem;min-height:52vh}
+.ufstep{font-weight:700;color:var(--muted)}
+.ufkid h1{font-size:2.1rem;margin:0 0 .3rem}
+.ufjob{font-size:1.3rem;background:#e6f0ff;border-radius:14px;padding:.35rem .8rem;margin:.2rem 0 .7rem}
+.ufgroup{margin:.5rem 0}.ufgroup.warm{background:#fff7d6;border-radius:14px;padding:.3rem .7rem .5rem}
+.uflabel{font-weight:700;color:var(--muted);font-size:.95rem;margin-bottom:.25rem}
+.ufwords{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.ufw{background:#fff;border:3px solid var(--ink);border-radius:14px;padding:.15rem .9rem;font-family:'Andika',sans-serif;font-size:2rem;line-height:1.3;box-shadow:0 4px 0 var(--ink)}
+.ufw.miss{background:#f9d5da;border-color:var(--red);box-shadow:0 4px 0 var(--red)}
+.ufwords.chain .ufw{font-size:1.7rem}.ufarrow{color:var(--muted);font-size:1.2rem}
+.ufflash{display:grid;justify-items:center;gap:.6rem;margin-top:.6rem}
+.ufcard{min-width:3.2em;text-align:center;font-family:'Andika',sans-serif;font-size:clamp(5rem,24vh,10rem);line-height:1.15;border:5px solid var(--ink);border-radius:26px;padding:0 .35em;background:#fff;box-shadow:0 8px 0 var(--ink)}
+.ufcount{font-weight:700;color:var(--muted)}
+.uftea{background:#fffdf4;border:3px dashed var(--ink);border-radius:18px;padding:.5rem 1rem .7rem;font-size:1rem}
+.uftea p{margin:.35rem 0}.ufsay{margin:.2rem 0 .4rem;padding-left:1.3rem}.ufsay li{margin:.3rem 0;font-size:1.08rem}
+.uffix{background:#fde9ec;border-radius:10px;padding:.3rem .6rem}.uftip{background:#e9f7ef;border-radius:10px;padding:.3rem .6rem}.ufhint{color:var(--muted);font-size:.9rem}
+.ufbar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;justify-content:center;background:var(--chalk);border-top:3px solid var(--ink);padding:.55rem 1rem .75rem}
+.ufq{font-weight:700}
+.ufsum{margin:.4rem 0}.ufpick{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.45rem 0}.ufpick b{min-width:7.5rem}
+.ufrec{color:var(--muted)}
+.ufend .ta{font-size:1.1rem;margin-top:.3rem}
+@media (max-width:820px){ .ufgrid{grid-template-columns:minmax(0,1fr)} .ufw{font-size:1.6rem} }
 </style></head><body><div id="app" class="app"></div><div id="fx"></div><script>
 'use strict';
 /* ================= Quest 141: core helpers ================= */
@@ -706,6 +746,141 @@ let CASE_CACHE=null;
 function theCase(){ if(CASE_CACHE&&CASE_CACHE.week===WEEK) return CASE_CACHE; for(let t=0;t<80;t++){ const c=tryCase(WEEK,t); if(c){ CASE_CACHE=c; return c; } } return null; }
 const channelOf=p=>TRACKS[p.track]&&ROSTER[p.id]?TRACKS[p.track].ch:hash(p.id)%4;
 
+/* ---------- UFLI lesson room: a teacher-run 1:1 session inside a player's game. The lesson follows the UFLI Foundations deck; the screen gives the student's job, the teacher's lines, a mark for each step and notes that shape the next session. Sentences and stories stay on the UFLI slides. ---------- */
+const UFLI={
+  isa:{lesson:29,title:'j /j/',next:30,slow:true,target:15,days:[
+    {name:'Day 1',steps:[
+      {k:'pa',name:'Listen and blend',mins:2,deck:'Step 1 slide. It has no words on it.',job:'Listen. Put the sounds together. Say the word.',
+        say:['Listen to the sounds. Put them together and say the word.','Say each sound with a small gap: /j/ /a/ /m/. Ask: What word?','For the last two, swap jobs. Say the word, and she taps one finger for each sound.'],
+        fix:'Say the sounds again, closer together. Say the word with her. Then she says it alone.',tip:'If you have the UFLI manual page open, use its words. If not, use these.',mode:'chips',label:'Blend',items:['jam','jet','job','jug'],label2:'Break apart',items2:['jog','jab']},
+      {k:'vis',name:'Letter sounds',mins:2,deck:'Step 2 slides: one letter on each slide.',job:'Touch the letter. Then say its sound.',
+        say:['When you see a letter, touch it and say its sound. The sound, not the name.','Keep it quick, but she must touch before she speaks.'],
+        fix:'Tell her the sound. She repeats it. Tap Missed, and it comes back in the warm-up next time.',mode:'flash',items:['w','l','r','h','k','s','e','b','g','u','c','d','o','n','i','f','p','t','m','a']},
+      {k:'aud',name:'Hear it, write it',mins:2,deck:'Step 3 slide. She needs a whiteboard and marker.',job:'Listen to the sound. Say it. Write the letter.',
+        say:['I say a sound. You say it back. Then you write the letter that makes that sound.','Say each sound once. Count to three in your head before you help.'],
+        fix:'Show the letter. She says the sound and writes it one more time.',mode:'chips',label:'Sounds to say',items:['/w/','/l/','/r/','/h/','/e/','/b/','/g/','/u/']},
+      {k:'blend',name:'Blend the word',mins:3,deck:'Step 4 slide, or use the words here.',job:'Touch under each letter and say its sound. Then slide your finger and say the word.',
+        say:['Touch and say each sound. Then slide and read the whole word.','Only one letter changes each time. Ask: What changed?'],
+        fix:'Point to the sound she missed and say it. She reads the whole word again from the start.',tip:'If she says the word before touching, say: Touch first.',mode:'chips',label:'Read',items:['web','wet','let','leg','log','hog','hug','rug','rub','tub']},
+      {k:'new',name:'New sound: j',mins:5,deck:'Step 5 slides: the j slide, job and jet, then the word slides.',job:'Say /j/. Read the j words. Then spell three of them.',
+        say:['This is the letter j. It says /j/. Watch my mouth: /j/. Your turn.','You hear /j/ at the start of job and jet. Say: /j/, job. /j/, jet.','Write j with your finger: pull down, hook, lift, dot. Say /j/ as you write.','Now read the j words. Touch and say, then slide.','Now spell. I say the word. You say it, tap its sounds, then write it.'],
+        fix:'Model the word: touch and say each sound, then slide. Do it together. Then she does it alone.',tip:'just, jump and jest have four sounds. Expect to help with those.',mode:'chips',label:'Read',items:['jog','jig','jet','jab','jot','jam','jobs','just','jump','jest'],label2:'Spell',items2:['jet','jam','job']}]},
+    {name:'Day 2',steps:[
+      {k:'rev',name:'Quick review: j',mins:2,deck:'New Concept Review slides.',job:'Say the sound for j. Read the four words.',
+        say:['What sound does j make? Show me how to write it.','Read these words. Touch and say, then slide.'],
+        fix:'Model it, read it together, then she reads it alone.',mode:'chips',label:'Read',items:['jet','jam','just','jump']},
+      {k:'chain',name:'Word chain',mins:4,deck:'Step 6 slides. Use letter tiles or a whiteboard.',job:'Build the word. Change one sound to make the next word.',
+        say:['Make the word jam.','Now change jam to jab. Which sound changed?','Keep going down the chain. One change each time.'],
+        fix:'Say both words slowly. Ask: Do you hear the change at the start, in the middle or at the end?',tip:'This chain is a suggestion. If your manual page has one, use it.',mode:'chain',items:['jam','jab','job','jog','jug','jut','jet']},
+      {k:'heart',name:'Heart words',mins:3,deck:'Step 7 slides: from, look, book, are, then the new word, was.',job:'Read the word. Tell me which part you have to know by heart.',
+        say:['Read these four. They are words we already know by heart.','This is the new word: was. Say it.','The w says /w/, like we expect. The a and the s are the heart parts. Here a says /u/ and s says /z/.','Spell it out loud while you write it: w, a, s. Then read it.'],
+        fix:'Tell her the word. She says it, spells it out loud, and says it again.',mode:'chips',label:'Review',items:['from','look','book','are'],label2:'New',items2:['was']},
+      {k:'sent',name:'Sentences',mins:3,deck:'Step 8 slides: three sentences. Read them from the UFLI slides.',job:'Touch each word. Read the sentence. Then read it again so it sounds like talking.',
+        say:['Touch under each word and read the sentence.','Good. Read it one more time, smoothly.'],
+        fix:'Point to the word and wait three seconds. Then sound it out with her and reread the whole sentence.',tip:'Tap a sentence here if she needed help with it.',mode:'chips',label:'On the slides',items:['Sentence 1','Sentence 2','Sentence 3']},
+      {k:'text',name:'Story: The Jet',mins:5,deck:'Step 8 story slides: The Jet. Read it from the UFLI slides.',job:'First find the j words. Then read the story, one line at a time.',
+        say:['Before we read, point to every word that starts with j.','Now read. Touch each word.','After the story, ask: Who is in the jet? What is his job? Where does he land?'],
+        fix:'Point and wait three seconds. Sound it out together. Then she rereads the sentence from the start.',tip:'Cover the lines below with a card so she reads one line at a time.',mode:'chips',label:'After reading',items:['Found the j words','Who is in the jet?','What is his job?','Where does he land?']}]}]},
+  cia:{lesson:76,title:'Ending patterns review',next:77,slow:false,target:15,days:[
+    {name:'Day 1',steps:[
+      {k:'pa',name:'Listen and blend',mins:2,deck:'Step 1 slide. It has no words on it.',job:'Listen. Blend the sounds into a word, or break the word into its beats.',
+        say:['I say the sounds. You say the word.','For the last three, say the word and have her clap and say each beat: ta, ble.'],
+        fix:'Say the sounds again, closer together. Say the word with her. Then she says it alone.',tip:'If you have the UFLI manual page open, use its words. If not, use these.',mode:'chips',label:'Blend',items:['wild','bolt','most','find'],label2:'Beats',items2:['table','puzzle','baby']},
+      {k:'vis',name:'Sound cards',mins:2,deck:'Step 2 slides: one spelling on each slide.',job:'Say the sound for each card. If it has more than one sound, say them all.',
+        say:['Say the sound. Some cards have more than one.','The ending -ed has three sounds. c and g have two each. Each vowel has a short and a long sound.'],
+        fix:'Tell her the sound. She repeats it. Tap Missed, and it comes back in the warm-up next time.',mode:'flash',items:['dge','g','tch','ch','-ed','c','a','i','o','e','u','nk','ng','wh','ph','th','sh','ck']},
+      {k:'aud',name:'Hear it, write it',mins:2,deck:'Step 3 slide. She needs a whiteboard and marker.',job:'Listen to the sound. Write every way you know to spell it.',
+        say:['I say a sound. You write every spelling you know for it.','For /j/ she should get j, g and dge. For /ch/, ch and tch. For /k/, c, k and ck. For /f/, f and ph.'],
+        fix:'Show the spelling she left out. She says the sound and adds it to her list.',mode:'chips',label:'Sounds to say',items:['/j/','/ch/','/k/','/f/','/sh/','/ng/']},
+      {k:'blend',name:'Blend the word',mins:3,deck:'Step 4 slide, or use the words here.',job:'Read each word. One sound changes each time.',
+        say:['Read the word. Then tell me what changed from the last one.'],
+        fix:'Cover the ending. She reads the first part, then the ending, then the whole word.',mode:'chips',label:'Read',items:['mild','mind','kind','find','fold','cold','colt','bolt','most','post']},
+      {k:'new',name:'Review the patterns',mins:6,deck:'Step 5 slides: ild, ind, old, olt, ost, then y, then the consonant-le slide and the word slides.',job:'Tell me the rule for each pattern. Read the words. Then spell four of them.',
+        say:['These five endings break the rule. There is one vowel with two consonants after it, and the vowel is still long: wild, mind, told, bolt, host.','At the end of a one-beat word, y says long i: my. At the end of a two-beat word, y says long e: baby.','Consonant-le is its own beat at the end of a word. Count back three letters to find it: ta, ble. puz, zle.','Read the words. Tell me which pattern each one uses.','Now spell. I say the word. You say it, then write it.'],
+        fix:'Ask which pattern it is. Have her underline that part, read that part, then read the whole word.',tip:'noble has a long o because no is an open beat. dazzle and middle double the letter to keep the first vowel short.',mode:'chips',label:'Read',items:['rind','sly','lady','noble','wild','hold','mind','my','sky','by','puppy','baby','lumpy','dazzle','table','middle'],label2:'Spell',items2:['told','sky','lady','table']}]},
+    {name:'Day 2',steps:[
+      {k:'rev',name:'Quick review',mins:2,deck:'New Concept Review slides.',job:'Tell me the three rules. Then read the four words.',
+        say:['Tell me the rule for the ild and old endings, the rule for y, and the rule for consonant-le.','Read these words.'],
+        fix:'Say the rule for her in one line. She says it back, then reads the word.',mode:'chips',label:'Read',items:['hold','try','study','little']},
+      {k:'chain',name:'Word chains',mins:4,deck:'Step 6 slides. Use letter tiles or a whiteboard.',job:'Build the word. Change one sound to make the next word.',
+        say:['Make the first word. Now change it to the next one. What changed?','There are two chains. Do the first, then start fresh for the second.'],
+        fix:'Say both words slowly. Ask: Is the change at the start, in the middle or at the end?',tip:'These chains are suggestions. If your manual page has one, use it.',mode:'chain',items:['wild','mild','mind','kind','find','bind','blind'],items2:['told','bold','bolt','colt','cold','gold','fold','hold']},
+      {k:'heart',name:'Heart words',mins:3,deck:'Step 7 slides: four, fourth, forty, people.',job:'Read the word. Tell me which part you have to know by heart.',
+        say:['four: the o, u, r says /or/. That is the heart part.','fourth keeps the u. forty drops the u. That is the trap, so say it out loud: forty has no u.','people: the e, o says long e. That is the heart part. The ending is the consonant-le we just reviewed.','Spell each one out loud while you write it.'],
+        fix:'Tell her the word. She says it, spells it out loud, and says it again.',mode:'chips',label:'Read and spell',items:['four','fourth','forty','people']},
+      {k:'sent',name:'Sentences',mins:3,deck:'Step 8 slides: three sentences. Read them from the UFLI slides.',job:'Read each sentence. Then read it again so it sounds like talking.',
+        say:['Read the sentence. Then read it once more, smoothly.','Then one for writing. Say it, she repeats it, then writes it: The lady told the puppy to sit.'],
+        fix:'Point to the word and wait. Ask which pattern she sees. Then she rereads the whole sentence.',tip:'Tap a sentence here if she needed help with it.',mode:'chips',label:'On the slides',items:['Sentence 1','Sentence 2','Sentence 3'],label2:'Write',items2:['Dictation sentence']},
+      {k:'text',name:'Story: A Trip to the Jungle',mins:5,deck:'Step 8 story slides: A Trip to the Jungle. Read it from the UFLI slides.',job:'Read one slide. Stop. Answer one question. Then read the next slide.',
+        say:['Before we read, find three words that end in consonant-le.','Read the first slide. Stop there.','Ask: Where did Salma and Felix go? What did they see first?','Read the second slide.','Ask: Why do so few people see a puma? How did they feel at the end?','On paper, finish this: They saw a puma, but ___.'],
+        fix:'Point and wait three seconds. Ask which pattern she sees. Then she rereads the sentence from the start.',tip:'Keep it in two short parts. Do not ask her to type anything.',mode:'chips',label:'After reading',items:['Found the -le words','Slide 1 questions','Slide 2 questions','Wrote the , but sentence']}]}]}};
+const UMARK={got:['Got it','✓','b-g'],help:['With help','🤝','b-y'],no:['Not yet','↺','b-r'],skip:['Skipped','➜','']};
+const UPACE=[['fast','Too fast'],['right','Just right'],['slow','Too slow']], UFOCUS=[['in','Locked in'],['breaks','Needed breaks'],['hard','Hard day']];
+let U=null;
+function ufliSessions(p,lesson){ const out=[]; Object.keys(p.days||{}).sort().forEach(d=>((p.days[d]||{}).ufli||[]).forEach(x=>{ if(!lesson||x.lesson===lesson) out.push(Object.assign({date:d},x)); })); return out; }
+function ufliVerdict(res){ const core=['new','rev','chain','sent','text'], no=res.filter(r=>r.m==='no'), help=res.filter(r=>r.m==='help'); return (no.some(r=>core.includes(r.k))||no.length>=2||help.length>=3)?'repeat':'on'; }
+function ufliPlan(p){ const L=UFLI[p.track], ss=ufliSessions(p,L.lesson), last=ss[ss.length-1], plan={day:0,why:'This is the first session for this lesson.',lines:[],warm:[],done:false,last};
+  if(!last) return plan; const stepOf=k=>(L.days[last.day].steps.find(s=>s.k===k)||{name:k}).name, mins=Math.round(last.secs/60);
+  if(last.next==='repeat'){ plan.day=last.day; plan.why=`Last time you chose to repeat ${L.days[last.day].name}.`; }
+  else if(last.day===0){ plan.day=1; plan.why='Day 1 is done. Day 2 is next.'; }
+  else { plan.day=1; plan.done=true; plan.why=`Lesson ${L.lesson} is finished. The next deck is Lesson ${L.next}. You can still run either day again as review.`; }
+  last.steps.forEach(r=>{ (r.miss||[]).forEach(w=>{ if(!plan.warm.includes(w)&&!/^(Sentence|Found|Who|What|Where|Slide|Wrote|Dictation)/.test(w)) plan.warm.push(w); });
+    if(r.m==='no') plan.lines.push(`Reteach "${stepOf(r.k)}". Model it, do it together, then her turn. Use half the items.`);
+    else if(r.m==='help') plan.lines.push(`"${stepOf(r.k)}" needed help. Give one more model before she tries.`);
+    else if(r.m==='skip') plan.lines.push(`"${stepOf(r.k)}" was skipped. Fit it in this time if you can.`); });
+  plan.warm=plan.warm.slice(0,12);
+  if(mins>L.target+5) plan.lines.push(`Last session ran ${mins} minutes. Aim for ${L.target}. Cut the two drill steps to half their cards.`);
+  else if(mins>0&&mins<8&&last.steps.every(r=>r.m==='got')) plan.lines.push(`Last session took ${mins} minutes and every step was solid. Add the spelling items and ask for a sentence of her own.`);
+  if(last.pace==='fast') plan.lines.push('She rushed last time. Use the wait rule: she touches, you count to three, then she answers.');
+  if(last.pace==='slow') plan.lines.push('It dragged last time. Run the drill steps as a quick race against the timer.');
+  if(last.focus==='breaks') plan.lines.push('She needed breaks. Plan one movement break after the third step.');
+  if(last.focus==='hard') plan.lines.push('Last time was a hard day. Start with one easy win, and stop after three steps if you need to.');
+  if(last.note) plan.lines.push('Your note: '+last.note);
+  return plan; }
+function ufliButton(){ const L=UFLI[P.track]; if(!L) return null; const b=h('button','btn small ufbtn',`📘 UFLI Lesson ${L.lesson}`); b.onclick=()=>vUfliGate(); return b; }
+function vUfliGate(){ const L=UFLI[P.track], s=screen('ufli'); s.appendChild(topbar(true)); const box=h('div','panel'); box.innerHTML=`<h1>📘 UFLI Lesson ${L.lesson}: ${esc(L.title)}</h1><p class="lead">This part is run by your teacher. Get your whiteboard and marker, then wait for the code.</p>`; box.appendChild(codeBox('Teacher code',isTeacher,()=>vUfliStart())); s.appendChild(box); const i=box.querySelector('input'); if(i) i.focus(); }
+function vUfliStart(){ const L=UFLI[P.track], plan=ufliPlan(P), ss=ufliSessions(P,L.lesson), s=screen('ufli'); s.appendChild(topbar(true)); const box=h('div','panel ufstart'); let pick=plan.day;
+  box.innerHTML=`<h1>📘 UFLI Lesson ${L.lesson}: ${esc(L.title)}</h1><p class="lead">${esc(P.name)}. ${esc(plan.why)}</p>`;
+  const row=h('div','row'), go=h('button','btn go big',''); const draw=()=>{ row.innerHTML=''; L.days.forEach((d,i)=>{ const b=h('button','chip'+(pick===i?' on':''),`${d.name}: ${d.steps.length} steps, about ${d.steps.reduce((a,x)=>a+x.mins,0)} minutes`); b.onclick=()=>{ pick=i; draw(); }; row.appendChild(b); }); go.textContent=`Start ${L.days[pick].name}`; };
+  draw(); box.appendChild(row);
+  if(plan.lines.length||plan.warm.length){ const c=h('div','ufcarry'); c.innerHTML='<h2>From last time</h2>'+(plan.warm.length?`<p><b>Warm up with these first.</b> She missed them last session.</p><div class="ufwarm">${plan.warm.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:'')+(plan.lines.length?'<ul>'+plan.lines.map(l=>`<li>${esc(l)}</li>`).join('')+'</ul>':''); box.appendChild(c); }
+  else box.appendChild(h('p','ufhow','How it works: the big side of the screen is for her. The side panel is for you, with the lines to say. Tap any word she misses. Then mark the step: got it, with help, or not yet. Show the UFLI slides beside this for the sentences and the story.'));
+  go.onclick=()=>{ U={L,day:pick,i:0,t0:Date.now(),res:[],warm:plan.warm}; vUfliStep(); }; const r2=h('div','row'); r2.appendChild(go); box.appendChild(r2);
+  if(ss.length){ const t=h('details','ufhist'); t.innerHTML='<summary>Past sessions for this lesson</summary>'+ss.slice().reverse().map(x=>`<div class="trow"><b>${niceDate(x.date)}</b><span>${L.days[x.day].name}, ${Math.round(x.secs/60)} min</span><span>${x.steps.map(r=>`<span class="band ${UMARK[r.m][2]}" title="${esc((L.days[x.day].steps.find(q=>q.k===r.k)||{name:r.k}).name)}">${UMARK[r.m][1]}</span>`).join(' ')}</span><span>${esc(x.note||'')}</span></div>`).join(''); box.appendChild(t); }
+  s.appendChild(box); }
+function vUfliStep(){ const L=U.L, steps=L.days[U.day].steps, st=steps[U.i], s=screen('ufli ufrun'); const miss=new Set(), t0=Date.now();
+  const head=h('header','ufhead'); head.innerHTML=`<b>Lesson ${L.lesson}, ${L.days[U.day].name}</b><span class="ufdots">${steps.map((x,i)=>`<i class="${i<U.i?'done':i===U.i?'cur':''}"></i>`).join('')}</span><span class="uftime" id="uftime"></span>`; const stop=h('button','btn ghost small','Stop here'); stop.onclick=()=>{ if(U.res.length) vUfliEnd(true); else { U=null; vHub(); } }; head.appendChild(stop); s.appendChild(head);
+  const grid=h('div','ufgrid'), kid=h('section','ufkid'), tea=h('aside','uftea');
+  kid.innerHTML=`<div class="ufstep">Step ${U.i+1} of ${steps.length}</div><h1>${esc(st.name)}</h1><p class="ufjob"><b>Your job.</b> ${esc(st.job)}</p>`;
+  const chip=w=>{ const b=h('button','ufw',esc(w)); b.onclick=()=>{ if(miss.has(w)){ miss.delete(w); b.classList.remove('miss'); } else { miss.add(w); b.classList.add('miss'); } }; return b; };
+  if(U.i===0&&U.warm&&U.warm.length){ const wb=h('div','ufgroup warm'); wb.appendChild(h('div','uflabel','Warm-up from last time')); const r=h('div','ufwords'); U.warm.forEach(w=>r.appendChild(chip(w))); wb.appendChild(r); kid.appendChild(wb); }
+  if(st.mode==='flash'){ let k=0; const card=h('div','ufflash'), big=h('div','ufcard'), cnt=h('div','ufcount'), br=h('div','row'), ok=h('button','btn go big','Knew it'), no=h('button','btn big','Missed'); br.append(ok,no); card.append(cnt,big,br); kid.appendChild(card);
+    const show=()=>{ if(k>=st.items.length){ card.innerHTML=''; card.appendChild(h('div','uflabel',miss.size?'Tap to fix a mark. Red means missed.':'All done. None missed.')); const r=h('div','ufwords'); st.items.forEach(w=>{ const c=chip(w); if(miss.has(w)) c.classList.add('miss'); r.appendChild(c); }); card.appendChild(r); return; }
+      big.textContent=st.items[k]; cnt.textContent=`Card ${k+1} of ${st.items.length}`; if(L.slow&&!FAST){ ok.disabled=no.disabled=true; setTimeout(()=>{ ok.disabled=no.disabled=false; },1200); } };
+    ok.onclick=()=>{ k++; show(); }; no.onclick=()=>{ miss.add(st.items[k]); k++; show(); }; show(); }
+  else { const group=(label,items,chain)=>{ if(!items||!items.length) return; const g=h('div','ufgroup'); if(label) g.appendChild(h('div','uflabel',label)); const r=h('div','ufwords'+(chain?' chain':'')); items.forEach((w,i)=>{ if(chain&&i) r.appendChild(h('span','ufarrow','➜')); r.appendChild(chip(w)); }); g.appendChild(r); kid.appendChild(g); };
+    if(st.mode==='chain'){ group(st.items2?'Chain 1':'The chain',st.items,true); group('Chain 2',st.items2,true); } else { group(st.label,st.items); group(st.label2,st.items2); } }
+  tea.innerHTML=`<div class="uflabel">For the teacher</div><p class="ufdeck"><b>On the UFLI deck:</b> ${esc(st.deck)}</p><b>Say</b><ol class="ufsay">${st.say.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="uffix"><b>If she gets stuck.</b> ${esc(st.fix)}</p>${st.tip?`<p class="uftip">${esc(st.tip)}</p>`:''}<p class="ufhint">Tap any item she misses. It turns red and comes back next time.</p>`;
+  grid.append(kid,tea); s.appendChild(grid);
+  const bar=h('footer','ufbar'); bar.appendChild(h('span','ufq','How did this step go?')); ['got','help','no','skip'].forEach(m=>{ const b=h('button','btn'+(m==='got'?' go':'')+(m==='skip'?' ghost small':''),m==='skip'?'Skip this step':`${UMARK[m][1]} ${UMARK[m][0]}`); b.onclick=()=>{ U.res.push({k:st.k,m,miss:[...miss].slice(0,20),secs:Math.round((Date.now()-t0)/1000)}); sfx.tap(); U.i++; if(U.i>=steps.length) vUfliEnd(false); else vUfliStep(); }; bar.appendChild(b); }); s.appendChild(bar);
+  const tm=$('uftime'), tick=()=>{ if(!document.body.contains(tm)) return clearInterval(iv); const e=Math.floor((Date.now()-t0)/1000), all=Math.floor((Date.now()-U.t0)/1000); tm.textContent=`This step ${Math.floor(e/60)}:${pad(e%60)} of about ${st.mins}:00. Session ${Math.floor(all/60)}:${pad(all%60)}`; tm.classList.toggle('over',e>st.mins*60+30); }, iv=setInterval(tick,1000); tick(); }
+function vUfliEnd(stopped){ const L=U.L, steps=L.days[U.day].steps, secs=Math.round((Date.now()-U.t0)/1000), s=screen('ufli'); s.appendChild(topbar(false)); const box=h('div','panel ufend'); let pace='right', focus='in', next=stopped?'repeat':ufliVerdict(U.res); const rec=next;
+  const missed=[...new Set(U.res.flatMap(r=>r.miss))];
+  box.innerHTML=`<h1>Session done: Lesson ${L.lesson}, ${L.days[U.day].name}</h1><p class="lead">${Math.round(secs/60)} minutes. The target is about ${L.target}.${stopped?' You stopped before the last step.':''}</p>`+
+    `<div class="ufsum">${U.res.map(r=>`<div class="trow"><b>${esc((steps.find(q=>q.k===r.k)||{name:r.k}).name)}</b><span class="band ${UMARK[r.m][2]}">${UMARK[r.m][1]} ${UMARK[r.m][0]}</span><span>${r.miss.length?'Missed: '+r.miss.map(esc).join(', '):''}</span></div>`).join('')}</div>`+
+    (missed.length?`<p><b>${missed.length}</b> ${missed.length===1?'item':'items'} to bring back next time.</p>`:'<p>Nothing missed.</p>');
+  const pick=(label,opts,get,setv)=>{ const r=h('div','ufpick'); r.appendChild(h('b',null,label)); const draw=()=>{ r.querySelectorAll('button').forEach(b=>b.remove()); opts.forEach(o=>{ const b=h('button','chip'+(get()===o[0]?' on':''),o[1]); b.type='button'; b.onclick=()=>{ setv(o[0]); draw(); }; r.appendChild(b); }); }; draw(); box.appendChild(r); };
+  pick('Pace',UPACE,()=>pace,v=>pace=v); pick('Focus',UFOCUS,()=>focus,v=>focus=v);
+  const nopts=[['on',U.day===0?'Move on to Day 2':`Lesson done, move to Lesson ${L.next}`],['repeat',`Repeat ${L.days[U.day].name}`]]; pick('Next session',nopts,()=>next,v=>next=v);
+  box.appendChild(h('p','ufrec',rec==='repeat'?(stopped?'Suggested: repeat this day, since it was not finished.':'Suggested: repeat this day. A main step was marked not yet, or several steps needed help.'):'Suggested: move on. The main steps were solid.'));
+  const ta=h('textarea','ta'); ta.rows=2; ta.maxLength=300; ta.placeholder='A note for next time: what to change, what worked'; ta.setAttribute('aria-label','Note for next time'); box.appendChild(ta);
+  const save=h('button','btn go big','Save the session'), msg=h('p','won',''); const r=h('div','row'); r.appendChild(save); box.append(r,msg);
+  save.onclick=()=>{ const D=dayRec(P), pts=U.res.reduce((a,x)=>a+({got:10,help:5,no:2,skip:0}[x.m]),0)+(stopped?0:20);
+    (D.ufli=D.ufli||[]).push({lesson:L.lesson,day:U.day,secs,steps:U.res.map(x=>({k:x.k,m:x.m,miss:x.miss})),pace,focus,next,note:ta.value.trim().slice(0,300),pts}); touchDay(P); const up=award(P,pts); saveP(P); sfx.ok(); confetti(40);
+    const plan=ufliPlan(P); box.innerHTML=`<h1>Saved</h1><p class="lead">${esc(P.name)} earned ${pts} points for the lesson.${up?' Level up to '+up+'!':''}</p><h2>Next session will open with</h2><p>${esc(plan.why)}</p>`+(plan.warm.length?`<div class="ufwarm">${plan.warm.map(w=>`<span>${esc(w)}</span>`).join('')}</div>`:'')+(plan.lines.length?'<ul>'+plan.lines.map(l=>`<li>${esc(l)}</li>`).join('')+'</ul>':'<p>No changes needed. Run it the same way.</p>');
+    const bk=h('button','btn go big','Back to the map'); bk.onclick=()=>{ U=null; vHub(); }; const rr=h('div','row'); rr.appendChild(bk); box.appendChild(rr); };
+  s.appendChild(box); }
+
 /* ================= Quest 141: the game, part 1 (sign in, player builder, map, quests) ================= */
 const root=$('app'); let P=null, KEYH=null;
 document.addEventListener('keydown',e=>{ if(KEYH&&!['INPUT','TEXTAREA'].includes(e.target.tagName)) KEYH(e); });
@@ -774,7 +949,7 @@ function comebackQuest(p){ const prev=prevPlayDay(DATE), wdi=noon(prev).getDay()
   ZONES.forEach(z=>{ const L=TRACKS[p.track].zones[z.id], n=L.length, s=(((wdi+wk)%n)+n)%n; let pick=null; for(let k=0;k<n&&!pick;k++){ const q=L[(s+k)%n], rr=q.gen(RNG([p.id,prev,z.id,q.id,'cb'].join('|'))); if(rr.length>=3) pick=rr; } (pick||[]).slice(0,2).forEach(r=>{ r.weight=1; rounds.push(r); }); });
   return {id:'comeback',name:'Comeback Quest',icon:'↩️',skill:'Review from the last school day',gen:()=>rounds}; }
 function vHub(){ const s=screen('hub'); s.appendChild(topbar()); const D=dayRec(P), cs=theCase(), cr=cs?caseRec(P):null; const wrap=h('div','hubgrid'), left=h('aside','hubleft'), right=h('section','hubright');
-  left.appendChild(playerCard(P)); const lk=h('button','btn small','Open my locker'); lk.onclick=()=>vLocker(); left.appendChild(lk);
+  left.appendChild(playerCard(P)); const lk=h('button','btn small','Open my locker'); lk.onclick=()=>vLocker(); left.appendChild(lk); const ub=ufliButton(); if(ub) left.appendChild(ub);
   if(needComeback(P)){ const lock=h('div','comeback'); lock.innerHTML=`<div class="cbicon">↩️</div><h1>Comeback Quest</h1><p>You have no quests saved for ${niceDate(prevPlayDay(DATE))}. Clear this short quest first. Then the map opens.</p>`; const go=h('button','btn go big','Start the Comeback Quest'); go.onclick=()=>{ const cq=comebackQuest(P); if(P.gate) vGate('back',cq,{comeback:true}); else vQuest('back',cq,{comeback:true}); }; lock.appendChild(go);
     const sk=h('details','skip'); sk.innerHTML='<summary>Teacher: skip it</summary>'; sk.appendChild(codeBox('Teacher code',isTeacher,()=>{ D.comeback=2; saveP(P); vHub(); })); lock.appendChild(sk); right.appendChild(lock); wrap.append(left,right); s.appendChild(wrap); return; }
   const zr=h('div','zones'); ZONES.forEach(z=>{ const menu=menuFor(P.track,z.id), done=menu.filter(q=>D.q.some(x=>x.z===z.id&&x.id===q.id)).length, bonus=SPECIALS[WDI].f(z.id,D)>1;
