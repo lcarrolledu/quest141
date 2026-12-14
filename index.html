@@ -179,6 +179,7 @@ svg.av{display:block;border-radius:50%;border:4px solid var(--ink);flex:0 0 auto
 .readline{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0;padding:.8rem;background:#fff;border:3px solid var(--ink);border-radius:16px}
 .rw{font-size:2rem;font-weight:700;background:transparent;border:3px solid transparent;border-bottom-color:var(--line);border-radius:10px;padding:.05rem .5rem} .rw.on{background:var(--yel);border-color:var(--ink)}
 .readnext{font-size:1.2rem;min-height:2rem;font-weight:700} .gatenote{margin-bottom:.5rem}
+.rcbox .rchead{font-family:var(--disp);font-size:1.3rem;margin:0 0 .5rem} .rcbox .rcnote{color:var(--muted);font-weight:700;margin:.4rem 0} .rcbox .row{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.6rem} .rcbox .rcsaid{background:#fff;border:2px dashed var(--line);border-radius:12px;padding:.5rem .8rem;margin-bottom:.8rem;color:var(--muted)}
 .ptag{display:inline-flex;align-items:center;gap:.5rem;background:#fff;border:3px solid var(--ink);border-radius:10px 22px 22px 10px;padding:.25rem .9rem .25rem .6rem;font-size:1.25rem;font-weight:700} .ptag .e{font-size:1.8rem;line-height:1} .ptag b{font-family:var(--disp);font-weight:400;font-size:1.5rem;margin-left:.4rem}
 .plus{font-family:var(--disp);font-size:2rem}
 .seq{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center} .seq span{font-family:var(--disp);font-size:2rem;min-width:4rem;text-align:center;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:.1rem .5rem} .seq .gap{background:var(--yel)}
@@ -496,11 +497,34 @@ RT.mcq=(r,host,ctx,done)=>{ promptBox(host,r,ctx); let miss=0, lock=true, fin=fa
   const btns=r.opts.map((o,i)=>{ const b=h('button','opt',o); b.type='button'; b.disabled=true;
     b.onclick=()=>{ if(lock||fin||b.classList.contains('no')) return;
       if(i===r.a){ fin=true; b.classList.add('yes'); btns.forEach(x=>{ if(x!==b) x.disabled=true; }); done({first:miss===0}); }
-      else { miss++; b.classList.add('no'); ctx.miss(); if(ctx.slow){ lock=true; wrap.classList.add('wait'); setTimeout(()=>{ lock=false; wrap.classList.remove('wait'); },T(2500)); } } };
+      else { miss++; b.classList.add('no'); ctx.miss(); if(ctx.slow||ctx.rc){ lock=true; wrap.classList.add('wait'); setTimeout(()=>{ lock=false; wrap.classList.remove('wait'); },T(ctx.rc?3000:2500)); } } };
     wrap.appendChild(b); return b; });
   host.appendChild(wrap);
   setTimeout(()=>{ lock=false; btns.forEach(b=>{ if(!b.classList.contains('no')) b.disabled=false; }); if(bar) bar.classList.add('gone'); },T(Math.max(think,300)));
   return {solve(w){ if(fin) return; if(w&&miss===0){ const k=(r.a+1)%r.opts.length; lock=false; btns[k].disabled=false; btns[k].click(); } lock=false; btns[r.a].disabled=false; btns[r.a].click(); }}; };
+
+/* ---------- reading check: before the questions on a passage open, the player reads it for a set time, then the passage is covered and they type what it was about in their own words, using words from the reading. One check per passage per quest. A wrong guess also locks the answers for a moment. The teacher turns it on or off per player (Players and points); it starts on for players at Luka's level. ---------- */
+const rcOn=p=>!!p&&(p.rcheck===undefined?p.track==='luk':!!p.rcheck);
+const RC_MIN=6, RC_KEYS=2;
+const RC_STOP=new Set('about after again also because been before being does from have here into just like made more most much only other over said some such than that their them then there these they this very were what when where which while with will would your called known people played plays started'.split(' '));
+const rcWords=t=>(String(t).toLowerCase().replace(/[’']/g,"'").match(/[a-z0-9][a-z0-9']*/g)||[]).map(w=>w.replace(/'s$/,''));
+const rcKeys=html=>new Set(rcWords(strip(html)).filter(w=>w.length>=4&&!RC_STOP.has(w)));
+function rcCheck(text,keys){ const w=rcWords(text), hit=new Set(w.filter(x=>keys.has(x))); return {n:w.length,distinct:new Set(w).size,hit:hit.size,ok:w.length>=RC_MIN&&new Set(w).size>=4&&hit.size>=RC_KEYS}; }
+function readGate(r,host,ctx,go){ const keys=rcKeys(r.card), nWords=rcWords(strip(r.card)).length, wait=Math.min(25000,Math.max(8000,nWords*350)); let typed='', fin=false, timer=null;
+  const box=h('div','prompt rcbox'); host.appendChild(box);
+  const finish=()=>{ if(fin) return; fin=true; clearTimeout(timer); ctx.rcDone.add(r.card); ctx.note('Reading check: '+typed.trim()); host.innerHTML=''; go(); };
+  const readView=(secs)=>{ clearTimeout(timer); box.innerHTML=''; box.appendChild(h('div','rchead','Read this first. The questions open after you tell me what it was about.')); box.appendChild(h('div','passage',r.card));
+    const row=h('div','row'), btn=h('button','btn go','I read it'), cd=h('div','rcnote'); btn.type='button'; btn.disabled=true; row.append(btn); box.append(row,cd);
+    const end=Date.now()+T(secs); const tick=()=>{ if(!document.body.contains(box)||fin) return; const left=end-Date.now(); if(left<=0){ btn.disabled=false; cd.textContent='Ready when you are.'; return; } cd.textContent='Keep reading. '+Math.ceil(left/T(1000))+' seconds.'; timer=setTimeout(tick,FAST?20:250); }; tick();
+    btn.onclick=()=>{ if(btn.disabled) return; sfx.tap(); tellView(); }; };
+  const tellView=()=>{ clearTimeout(timer); box.innerHTML=''; box.appendChild(h('div','rchead','The reading is covered. In your own words, what was it about?'));
+    const ta=h('textarea','ta'); ta.rows=3; ta.placeholder='Type at least '+RC_MIN+' words about what you read.'; ta.spellcheck=false; ta.value=typed; ta.addEventListener('paste',e=>e.preventDefault()); ta.addEventListener('drop',e=>e.preventDefault());
+    const rules=h('div','rules'), row=h('div','row'), done=h('button','btn go','Open the questions'), back=h('button','btn ghost','Read it again'); done.type=back.type='button'; row.append(done,back); box.append(ta,rules,row);
+    const chk=()=>{ typed=ta.value; const c=rcCheck(typed,keys); rules.innerHTML=[[c.n>=RC_MIN&&c.distinct>=4,RC_MIN+' words or more. You have '+c.n+'.'],[c.hit>=RC_KEYS,'Use '+RC_KEYS+' words from the reading. You have '+Math.min(c.hit,RC_KEYS)+'.']].map(x=>`<span class="${x[0]?'ok':''}">${x[0]?'✔':'○'} ${x[1]}</span>`).join(''); done.disabled=!c.ok; return c.ok; };
+    ta.addEventListener('input',chk); chk(); done.onclick=()=>{ if(chk()) finish(); }; back.onclick=()=>{ typed=ta.value; readView(4000); };
+    setTimeout(()=>{ try{ ta.focus(); }catch(e){} },60); };
+  readView(wait);
+  return {solve(){ if(fin) return; typed=strip(r.card).split(/\s+/).slice(0,10).join(' '); finish(); }}; }
 
 RT.build=(r,host,ctx,done)=>{ const pb=promptBox(host,r,ctx); let cur=[], miss=0, fin=false, open=!r.listen;
   const order=ctx.rand.shuf(r.tiles.map((t,i)=>i)); const kind=(r.word?' word':'')+(r.stack?' stack':'');
@@ -979,12 +1003,13 @@ function vQuest(zid,quest,opt){ opt=opt||{}; const D=dayRec(P), tr=TRACKS[P.trac
   const quit=h('button','btn ghost small','Leave'); let armed=false; quit.onclick=()=>{ if(armed){ if(tick) clearInterval(tick); vHub(); return; } armed=true; quit.textContent='Tap again to leave. No points.'; setTimeout(()=>{ armed=false; if(document.body.contains(quit)) quit.textContent='Leave'; },3500); }; strip.appendChild(quit);
   const stage=h('main','stage'), host=h('div','round'); stage.appendChild(host); s.append(strip,stage);
   const pips=$('pips'); rounds.forEach(r=>{ const p=h('i','pip'); p.style.flexGrow=(r.weight||1); pips.appendChild(p); });
-  const ctx={rand,think:tr.think,slow:!!tr.slow,speakTiles:!!tr.speakTiles,onKey:null,note(t){ notes.push(t); },miss(){ sfx.bad(); cheer(false); host.classList.remove('shake'); void host.offsetWidth; host.classList.add('shake'); }};
+  const rc=rcOn(P), ctx={rand,think:rc?Math.max(tr.think||0,1500):tr.think,slow:!!tr.slow,rc,rcDone:new Set(),speakTiles:!!tr.speakTiles,onKey:null,note(t){ notes.push(t); },miss(){ sfx.bad(); cheer(false); host.classList.remove('shake'); void host.offsetWidth; host.classList.add('shake'); }};
   KEYH=e=>{ if(ctx.onKey) ctx.onKey(e); };
   const fly=e=>{ const f=h('span','fly',e); strip.appendChild(f); setTimeout(()=>f.remove(),900); };
   let run=0, bt=null; const cheer=(ok)=>{ const b=$('bub'); if(!b||!pet) return; run=ok?run+1:0; const t=ok?(run>=3?run+' in a row!':rand.pick(['Nice.','Yes!','Clean hit.','That is it.','Got it.'])):rand.pick(['Shake it off.','Look again.','You have this.']); b.textContent=pet.e+' '+(P.petName||pet.name)+': '+t; b.classList.add('talk'); clearTimeout(bt); bt=setTimeout(()=>{ b.textContent=cls.e+' '+cls.move; b.classList.remove('talk'); },T(1800)); };
   function next(){ if(i>=rounds.length){ finish(); return; } const r=rounds[i]; ctx.onKey=null; host.innerHTML=''; host.className='round t-'+r.type; pips.children[i].classList.add('cur'); window.scrollTo(0,0);
-    const cur=RT[r.type](r,host,ctx,res=>{ firsts[i]=!!res.first; earned+=(res.first?10:5)*(r.weight||1); $('earn').textContent=earned; const pp=pips.children[i]; pp.classList.remove('cur'); pp.classList.add(res.first?'gold':'silver'); sfx.ok(); fly(cls.e); if(res.first) cheer(true); i++; $('mood').textContent=od[1][i>=rounds.length?2:i*2>=rounds.length?1:0]; const oe=$('opp'); oe.classList.remove('hit'); void oe.offsetWidth; oe.classList.add('hit'); setTimeout(()=>{ if(document.body.contains(host)) next(); },T(res.first?1100:1600)); });
+    const play=(fn)=>(ctx.rc&&r.card&&!ctx.rcDone.has(r.card))?(()=>{ let inner=null; const g=readGate(r,host,ctx,()=>{ inner=RT[r.type](r,host,ctx,fn); if(QA) window.Q141cur=inner; }); return {solve(w){ if(!inner) g.solve(); if(inner) inner.solve(w); }}; })():RT[r.type](r,host,ctx,fn);
+    const cur=play(res=>{ firsts[i]=!!res.first; earned+=(res.first?10:5)*(r.weight||1); $('earn').textContent=earned; const pp=pips.children[i]; pp.classList.remove('cur'); pp.classList.add(res.first?'gold':'silver'); sfx.ok(); fly(cls.e); if(res.first) cheer(true); i++; $('mood').textContent=od[1][i>=rounds.length?2:i*2>=rounds.length?1:0]; const oe=$('opp'); oe.classList.remove('hit'); void oe.offsetWidth; oe.classList.add('hit'); setTimeout(()=>{ if(document.body.contains(host)) next(); },T(res.first?1100:1600)); });
     if(QA) window.Q141cur=cur; }
   function finish(){ if(tick) clearInterval(tick); const fw=rounds.reduce((a,r,k)=>a+(firsts[k]?(r.weight||1):0),0), stars=fw/total>=.85?3:fw/total>=.6?2:1, lines=[['Rounds',earned],['Quest clear',20],['Star bonus',[0,15,30][stars-1]]]; let pts=earned+20+[0,15,30][stars-1];
     if(opt.comeback){ lines.push(['Comeback bonus',20]); pts+=20; D.comeback=1; D.cq={n:total,f:fw,pts,helper:opt.helper||''}; }
@@ -1172,6 +1197,7 @@ function vTeacher(){ P=null; const s=screen('teacher'), head=h('div','thead'); h
     add('+50',()=>{ p.pts+=50; p.life+=50; saveP(p); vTeacher(); }); add('−50',()=>{ p.pts=Math.max(0,p.pts-50); saveP(p); vTeacher(); });
     const sel=h('select','tsel'); Object.values(TRACKS).forEach(t=>{ const o=h('option',null,t.like+' level'); o.value=t.id; o.selected=t.id===p.track; sel.appendChild(o); }); sel.onchange=()=>{ p.track=sel.value; saveP(p); }; row.appendChild(sel);
     const gOn=p.gate===undefined?(p.track==='isa'||p.track==='jax'):!!p.gate, gt=h('button','btn small'+(gOn?' go':''),'Helper check: '+(gOn?'on':'off')); gt.onclick=()=>{ p.gate=!gOn; saveP(p); vTeacher(); }; row.appendChild(gt);
+    const rOn=rcOn(p), rb=h('button','btn small'+(rOn?' go':''),'Reading check: '+(rOn?'on':'off')); rb.onclick=()=>{ p.rcheck=!rOn; saveP(p); vTeacher(); }; row.appendChild(rb);
     add('Add a note',()=>{ P=p; vNote({by:'Teacher',ret:()=>vTeacher()}); });
     add('Reset today',()=>{ delete p.days[DATE]; saveP(p); vTeacher(); });
     const del=h('button','btn small ghost','Delete'); let arm=false; del.onclick=()=>{ if(!arm){ arm=true; del.textContent='Tap again to delete'; return; } LS.del('p:'+p.id); vTeacher(); }; row.appendChild(del); c.appendChild(row); });
