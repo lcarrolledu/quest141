@@ -723,7 +723,11 @@ const TRACKS={
   isa:{id:'isa',who:'isabelle',like:'Isabelle',ch:3,think:2600,slow:true,speakTiles:true,zones:ISA}};
 const ROSTER={ciara:'cia',luka:'luk',jackson:'jax',isabelle:'isa'};
 const ZONES=[{id:'math',name:'The Arena',sub:'Math',e:'🏟️'},{id:'lit',name:'The Studio',sub:'Literacy',e:'🎙️'},{id:'ind',name:'The Workshop',sub:'Independent',e:'🛠️'}];
-function menuFor(track,zone,wdi){ const L=TRACKS[track].zones[zone], n=L.length, s=((((wdi===undefined?WDI:wdi)+WEEKNO)%n)+n)%n; return [0,1,2].map(k=>L[(s+k)%n]); }
+/* Daily picks from the tracker: on the listed school day, these quests replace that day's usual rotation for a level and zone. Ids only; the quests themselves are unchanged. */
+const MENU_PICKS={'2026-12-15':{cia:{math:['total','change','best'],lit:['builder','fix','notes']},luk:{math:['addsub','pattern','merch'],ind:['code','ws','sort']},jax:{lit:['facts','abc','copy']},isa:{math:['count','next','more'],lit:['spell','heart','story']}}};
+function menuFor(track,zone,wdi){ const L=TRACKS[track].zones[zone], n=L.length, pk=(wdi===undefined||wdi===WDI)&&((MENU_PICKS[DATE]||{})[track]||{})[zone];
+  if(pk){ const m=pk.map(id=>L.find(q=>q.id===id)).filter(Boolean); if(m.length===3) return m; }
+  const s=((((wdi===undefined?WDI:wdi)+WEEKNO)%n)+n)%n; return [0,1,2].map(k=>L[(s+k)%n]); }
 const SPECIALS=[{name:'Fresh Start Monday',text:'Your first quest today pays double.',f:(z,D)=>D.q.length===0?2:1},{name:'Arena Tuesday',text:'Arena quests pay extra today.',f:z=>z==='math'?1.5:1},{name:'Word Wednesday',text:'Studio quests pay extra today.',f:z=>z==='lit'?1.5:1},{name:'Workshop Thursday',text:'Workshop quests pay extra today.',f:z=>z==='ind'?1.5:1},{name:'Free Play Friday',text:'Every quest pays a bonus today.',f:()=>1.25}];
 
 /* ---------- character set-up choices ---------- */
