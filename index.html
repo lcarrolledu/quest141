@@ -46,6 +46,7 @@ svg.av{display:block;border-radius:50%;border:4px solid var(--ink);flex:0 0 auto
 .namein{font:inherit;font-size:1.7rem;font-weight:700;border:4px solid var(--ink);border-radius:16px;padding:.35rem 1rem;width:100%;max-width:340px;text-align:center;background:#fff}
 .loginnote{margin-top:1rem;min-height:3rem;display:flex;flex-direction:column;gap:.6rem;align-items:center}
 .tlink{margin-top:2.2rem;background:transparent;border:0;color:var(--muted);text-decoration:underline;font-size:.95rem}
+.testpick{text-align:left;margin:1rem 0}.testpick h2{font-size:1.05rem;margin:.8rem 0 .4rem}.testbadge{background:#fff3c4;border-color:#d99a14;color:#6b4a00}
 .trackpick{display:flex;flex-direction:column;gap:.6rem;align-items:center;margin:1rem 0}
 
 /* player card: the one loud thing on the map */
@@ -331,7 +332,10 @@ const T=ms=>FAST?Math.max(8,Math.round(ms/15)):ms;
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const noon=s=>new Date(s+'T12:00:00');
-const DATE=ymd(new Date());
+/* Test mode: signing in as "tester" plays a ready-made character that is never saved with real players or sent to the tracker. The tester can preview another day; that day only applies while the tester is signed in. */
+const TEST_ID='tester';
+const TESTDAY=(()=>{ try{ if(sessionStorage.getItem('q141who')!==TEST_ID) return null; const d=sessionStorage.getItem('q141day')||''; return /^\d{4}-\d\d-\d\d$/.test(d)?d:null; }catch(e){ return null; } })();
+const DATE=TESTDAY||ymd(new Date());
 const DOW=noon(DATE).getDay();
 const WDI=(DOW===0||DOW===6)?4:DOW-1;            // 0 Monday .. 4 Friday. A weekend plays like a Friday.
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -373,8 +377,8 @@ const TCODE=165718598;
 const isTeacher=v=>hash(String(v).trim().toLowerCase())===TCODE;
 const isStaff=v=>isTeacher(v)||(!!CFG.ea&&String(v).trim().toLowerCase()===String(CFG.ea).toLowerCase());
 const pid=name=>name.trim().toLowerCase().replace(/\s+/g,' ');
-const loadP=id=>LS.get('p:'+id,null);
-function saveP(p){ const ks=Object.keys(p.days||{}).sort(); while(ks.length>45) delete p.days[ks.shift()]; LS.set('p:'+p.id,p); if(typeof autoSend==='function') autoSend(p.id); }
+const loadP=id=>id===TEST_ID?LS.get('test:p',null):LS.get('p:'+id,null);
+function saveP(p){ if(p&&(p.test||p.id===TEST_ID)){ LS.set('test:p',Object.assign(p,{test:true})); return; } const ks=Object.keys(p.days||{}).sort(); while(ks.length>45) delete p.days[ks.shift()]; LS.set('p:'+p.id,p); if(typeof autoSend==='function') autoSend(p.id); }
 const allPlayers=()=>LS.keys('p:').map(k=>LS.get(k,null)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name));
 
 /* ---------- levels and ranks ---------- */
@@ -1006,17 +1010,18 @@ function screen(cls){ stopAuto(); KEYH=null; try{ speechSynthesis.cancel(); }cat
 function topbar(back){ const sp=SPECIALS[WDI], t=h('header','top'); t.innerHTML=`<div class="brand">Quest <b>141</b></div><div class="today"><span class="daypill">${DAYS[DOW]}</span><span class="special"><b>${sp.name}.</b> ${sp.text}</span></div>`;
   const r=h('div','topr'); if(back){ const b=h('button','btn small','Back to the map'); b.onclick=()=>vHub(); r.appendChild(b); }
   const snd=h('button','iconbtn',CFG.sound?'🔊':'🔇'); snd.setAttribute('aria-label','Sound effects on or off'); snd.title='Sound effects on or off'; snd.onclick=()=>{ CFG.sound=!CFG.sound; saveCfg(); snd.textContent=CFG.sound?'🔊':'🔇'; };
-  const out=h('button','btn ghost small','Sign out'); out.onclick=()=>P&&P.made?vPackUp():vLogin(); if(P&&P.made){ const nt=h('button','iconbtn','📝'); nt.setAttribute('aria-label','Staff note'); nt.title='Staff note'; nt.onclick=()=>vNote(); r.appendChild(nt); } r.append(snd,out); t.appendChild(r); return t; }
+  const out=h('button','btn ghost small','Sign out'); out.onclick=()=>P&&P.made?vPackUp():vLogin(); if(P&&P.made){ const nt=h('button','iconbtn','📝'); nt.setAttribute('aria-label','Staff note'); nt.title='Staff note'; nt.onclick=()=>vNote(); r.appendChild(nt); } if(P&&P.test){ const tb=h('button','btn small testbadge','🧪 Test: '+TRACKS[P.track].like+', '+niceDate(DATE)); tb.title='Change the test level or day'; tb.onclick=()=>vTestSetup(); r.insertBefore(tb,r.firstChild); } r.append(snd,out); t.appendChild(r); return t; }
 
 /* ---------- sign in: type your name ---------- */
 const tidyName=s=>s.trim().replace(/\s+/g,' ').split(' ').map(x=>x.charAt(0).toUpperCase()+x.slice(1).toLowerCase()).join(' ');
-function vLogin(){ P=null; try{ sessionStorage.removeItem('q141who'); }catch(e){} const s=screen('login'); const w=h('div','loginbox');
+function vLogin(){ P=null; try{ sessionStorage.removeItem('q141who'); sessionStorage.removeItem('q141day'); }catch(e){} if(TESTDAY&&TESTDAY!==ymd(new Date())){ try{ location.reload(); }catch(e){} return; } const s=screen('login'); const w=h('div','loginbox');
   w.innerHTML='<div class="logo"><span>Quest</span><b>141</b></div><p class="tagline">Your pathway. Your pace.</p>';
   const f=h('form','loginform'), inp=h('input','namein'), go=h('button','btn go big','Enter'), note=h('div','loginnote');
   inp.type='text'; inp.placeholder='Type your name'; inp.autocomplete='off'; inp.spellcheck=false; inp.maxLength=18; inp.setAttribute('aria-label','Type your name'); f.append(inp,go);
   f.onsubmit=e=>{ e.preventDefault(); tryLogin(inp.value,note,inp); }; w.append(f,note);
   const t=h('button','tlink','Teacher'); t.onclick=()=>vTeacherGate(); w.appendChild(t); s.appendChild(w); setTimeout(()=>{ try{ inp.focus(); }catch(e){} },50); }
 function tryLogin(raw,note,inp){ const name=tidyName(raw||''); note.innerHTML=''; if(name.length<2){ note.textContent='Type your name, then press Enter.'; return; }
+  if(pid(name)===TEST_ID){ vTestSetup(); return; }
   const id=pid(name), p=loadP(id); if(p){ enter(p); return; } if(ROSTER[id]){ vCreate(newPlayer(name,ROSTER[id])); return; }
   const known=[...new Set([...Object.keys(ROSTER),...allPlayers().map(x=>x.id)])], near=known.find(k=>lev(k,id)<=2&&Math.abs(k.length-id.length)<=2);
   if(near){ const nm=tidyName(near); note.appendChild(h('p',null,`I do not know the name <b>${esc(name)}</b>. Did you mean <b>${esc(nm)}</b>?`)); const y=h('button','btn','Yes, I am '+esc(nm)); y.onclick=()=>{ inp.value=nm; tryLogin(nm,note,inp); }; note.appendChild(y); }
@@ -1026,6 +1031,18 @@ function vNewPlayer(name){ const s=screen('login'), w=h('div','loginbox'); w.inn
   const pick=h('div','trackpick'); const gate=codeBox('Teacher code',isTeacher,()=>{ gate.remove(); pick.appendChild(h('p',null,'Which level should this player work at?')); Object.values(TRACKS).forEach(t=>{ const b=h('button','btn','Same level as '+t.like); b.onclick=()=>{ const np=newPlayer(name,t.id); saveP(np); vCreate(np); }; pick.appendChild(b); }); });
   const back=h('button','btn ghost','Go back'); back.onclick=()=>vLogin(); w.append(gate,pick,back); s.appendChild(w); }
 function enter(p,quiet){ P=p; if(!P.stats) P.stats={quests:0,sides:0,coach:0,solved:0}; if(P.gate===undefined) P.gate=P.track==='isa'||P.track==='jax'; try{ sessionStorage.setItem('q141who',p.id); }catch(e){} if(!p.made){ vCreate(p); return; } if(!quiet) say('Welcome back, '+p.name+'.'); vHub(); }
+
+function testPlayer(track){ const p=newPlayer('Tester',track); return Object.assign(p,{test:true,made:true,cls:CLASSES[0].id,pet:PETS[0].id,petName:PETS[0].names[0],title:'Test pilot',motto:'Just trying it out.',av:{skin:2,hair:1,hairC:1,eyes:0,mouth:0,glasses:1,hat:0,shirt:3,emblem:2,bg:2}}); }
+function vTestSetup(){ const s=screen('login'), w=h('div','loginbox'), today=ymd(new Date()), cur=LS.get('test:p',null); let tr=(cur&&TRACKS[cur.track])?cur.track:'cia', day=DATE;
+  w.innerHTML='<h1>🧪 Test mode</h1><p>Try the site the way a student sees it. Nothing you do here is saved to the tracker, sent anywhere or shown in the class views.</p>';
+  const days=[...new Set([today,DATE,...Object.keys(MENU_PICKS),...Object.keys(DAILY_LISTS)])].filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort();
+  const box=h('div','testpick'); w.appendChild(box);
+  const draw=()=>{ box.innerHTML=''; box.appendChild(h('h2',null,'Whose level?')); const r1=h('div','chips'); Object.values(TRACKS).forEach(t=>{ const b=h('button','chip'+(tr===t.id?' on':''),'Same level as '+t.like); b.type='button'; b.dataset.track=t.id; b.onclick=()=>{ tr=t.id; draw(); }; r1.appendChild(b); }); box.appendChild(r1);
+    box.appendChild(h('h2',null,'Which day?')); const r2=h('div','chips'); days.forEach(d=>{ const b=h('button','chip'+(day===d?' on':''),niceDate(d)+(d===today?' (today)':'')); b.type='button'; b.dataset.day=d; b.onclick=()=>{ day=d; draw(); }; r2.appendChild(b); }); box.appendChild(r2); };
+  draw();
+  const row=h('div','row'), go=h('button','btn go big','Start testing'), back=h('button','btn ghost','Go back'); go.className+=' teststart';
+  go.onclick=()=>{ const p=testPlayer(tr); LS.set('test:p',p); try{ sessionStorage.setItem('q141who',TEST_ID); sessionStorage.setItem('q141day',day); }catch(e){} if(day!==DATE){ try{ location.reload(); }catch(e){} return; } enter(p,true); };
+  back.onclick=()=>{ if(P&&P.test) vHub(); else vLogin(); }; row.append(go,back); w.append(row,h('p','loginnote','Each start gives a fresh character, so the day begins empty.')); s.appendChild(w); }
 
 /* ---------- player builder ---------- */
 function avEditor(av,lvl,onChange){ const box=h('div','aved');
@@ -1143,6 +1160,7 @@ function vPackUp(){ const s=screen('packup'), D=dayRec(P), n=D.q.reduce((a,x)=>a
     box.querySelector('p:not(.lead)').textContent='Your work sends to your teacher by itself.'+(lt?' Last sent at '+(lt.getHours()%12||12)+':'+String(lt.getMinutes()).padStart(2,'0')+'.':'');
     sd.onclick=()=>{ sd.disabled=true; msg.textContent='Sending.'; sendData(P.id).then(ok=>{ sd.disabled=false; msg.textContent=ok?'Sent. You can sign out now.':'It did not send. It will try again by itself when the internet is back.'; }); };
     row.append(out,sd,back,sv); } else row.append(sv,out,back);
+  if(P.test){ box.appendChild(h('p','dlpack','🧪 Test mode. Nothing here is saved to a file or sent to the tracker.')); row.querySelectorAll('button').forEach(b=>{ if(b!==out&&b!==back) b.onclick=()=>{ msg.textContent='Test mode. Nothing was saved or sent.'; }; }); }
   box.append(row,msg); s.appendChild(box); }
 
 /* ================= Quest 141: the game, part 2 (case, mission, coach, prizes, locker, teacher) ================= */
@@ -1231,12 +1249,12 @@ function sendData(only){ if(!CFG.sendUrl||HOSTED) return Promise.resolve(false);
 /* Automatic sending: each player's last 14 days go to the teacher's script a few seconds after any change, and once more when the tab is closed or hidden. One file per player per day on the Drive side, replaced each time. */
 const AUTO={t:{},pend:new Set(),last:{}};
 const autoOn=()=>!!(CFG.sendUrl&&!HOSTED);
-function bodyFor(pid){ const p=loadP(pid); if(!p) return null; return JSON.stringify({key:CFG.sendKey||'',name:'Quest141_'+String(pid).replace(/[^A-Za-z0-9_-]/g,'')+'_'+DATE+'.json',data:JSON.parse(dataText(pid,14))}); }
+function bodyFor(pid){ if(pid===TEST_ID) return null; const p=loadP(pid); if(!p) return null; return JSON.stringify({key:CFG.sendKey||'',name:'Quest141_'+String(pid).replace(/[^A-Za-z0-9_-]/g,'')+'_'+DATE+'.json',data:JSON.parse(dataText(pid,14))}); }
 function postBody(body){ try{ return fetch(CFG.sendUrl,{method:'POST',mode:'no-cors',keepalive:body.length<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},body}).then(()=>true,()=>false); }catch(e){ return Promise.resolve(false); } }
 function sendPlayer(pid){ if(!autoOn()) return Promise.resolve(false); clearTimeout(AUTO.t[pid]); AUTO.pend.delete(pid); const b=bodyFor(pid); if(!b) return Promise.resolve(false);
   return postBody(b).then(ok=>{ if(ok){ AUTO.last[pid]=new Date(); unsent(pid,false); } else { AUTO.pend.add(pid); AUTO.t[pid]=setTimeout(()=>sendPlayer(pid),60000); } return ok; }); }
 function unsent(pid,on){ try{ const u=new Set(LS.get('unsent',[])); on?u.add(pid):u.delete(pid); LS.set('unsent',[...u]); }catch(e){} }
-function autoSend(pid){ if(!autoOn()||!pid) return; unsent(pid,true); AUTO.pend.add(pid); clearTimeout(AUTO.t[pid]); AUTO.t[pid]=setTimeout(()=>sendPlayer(pid),4000); }
+function autoSend(pid){ if(!autoOn()||!pid||pid===TEST_ID) return; unsent(pid,true); AUTO.pend.add(pid); clearTimeout(AUTO.t[pid]); AUTO.t[pid]=setTimeout(()=>sendPlayer(pid),4000); }
 function flushAuto(){ if(!autoOn()) return; [...AUTO.pend].forEach(pid=>{ clearTimeout(AUTO.t[pid]); AUTO.pend.delete(pid); const b=bodyFor(pid); if(!b) return; let ok=false;
   try{ ok=!!(navigator.sendBeacon&&navigator.sendBeacon(CFG.sendUrl,new Blob([b],{type:'text/plain;charset=utf-8'}))); }catch(e){} if(!ok) postBody(b); }); }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushAuto(); });
